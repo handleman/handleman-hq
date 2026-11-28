@@ -11,7 +11,7 @@
 - [x] T3 (AC-3): Print the operator-rescue rate in `hq report`
   (`manual/total`, percentage) with the reason-code groups and
   `manual_pending_verification`.
-- [ ] T4 (AC-4): Run the factory suite, ruff and `factory-audit`; after the 007
+- [x] T4 (AC-4): Run the factory suite, ruff and `factory-audit`; after the 007
   pilot, bump/pin the app and confirm `make swarm-test`/`spec-check` stay green.
 - [x] T5 (AC-5): Canonicalise brief-named e2e paths against the contract in
   `guards.delta_record`; cover the `e2e/x.spec.ts` -> `frontend/e2e/x.spec.ts`
