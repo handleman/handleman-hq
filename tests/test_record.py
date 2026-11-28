@@ -133,3 +133,17 @@ def test_record_marks_the_entry_manual_with_a_reason(tmp_path, monkeypatch):
     entry = done_entries(repo)["014-walking-guide/T2"]
     assert entry.manual is True
     assert entry.manual_reason == "approved operator fix"
+
+
+def test_manual_reason_codes_are_typed():
+    body = record_mod.message(
+        "045-local-saved-routes", "T6", "a" * 64, "b" * 64, "20260101-000000",
+        "operator verification: live round-trip", "verification",
+    )
+    assert "Swarm-Manual-Reason: verification" in body
+
+    assert record_mod.reason_code("swarm run hit the $3 cap") == "cap"
+    assert record_mod.reason_code("queue reviewer_blocked; operator finished") == "swarm-failed"
+    assert record_mod.reason_code("operator-written UI exception (041)") == "operator-exception"
+    assert record_mod.reason_code("operator verification: docs + live") == "verification"
+    assert record_mod.reason_code("whatever", "cap") == "cap"

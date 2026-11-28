@@ -215,9 +215,22 @@ def main(argv: list[str] | None = None) -> int:
     manual = sorted(key for key, entry in entries.items() if entry.manual)
     if entries:
         print(f"manual completions: {len(manual)}/{len(entries)}")
+        codes: dict[str, int] = {}
+        for key in manual:
+            code = entries[key].manual_reason_code or "unspecified"
+            codes[code] = codes.get(code, 0) + 1
+        if codes:
+            print(
+                "manual reasons: "
+                + " ".join(f"{code}={count}" for code, count in sorted(codes.items()))
+            )
+        pending = codes.get("verification", 0)
+        if pending:
+            print(f"manual_pending_verification: {pending}")
         for key in manual:
             reason = entries[key].manual_reason or "operator completion"
-            print(f"  {key:<40} {reason}")
+            code = entries[key].manual_reason_code or "unspecified"
+            print(f"  {key:<40} {code:<18} {reason}")
     return 1 if args.fail_on_manual and manual else 0
 
 

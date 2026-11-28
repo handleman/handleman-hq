@@ -38,3 +38,30 @@ def test_fail_on_manual_passes_when_none_are_manual(monkeypatch):
         lambda: {"001-example-app/T1": DoneEntry(task_hash="a")},
     )
     assert report.main(["--fail-on-manual"]) == 0
+
+
+def test_report_groups_manual_reasons_and_pending_verification(monkeypatch, capsys):
+    monkeypatch.setattr(report, "collect", list)
+    monkeypatch.setattr(
+        "swarm.done.done_entries",
+        lambda: {
+            "045/T6": DoneEntry(
+                task_hash="a",
+                manual=True,
+                manual_reason="operator verification",
+                manual_reason_code="verification",
+            ),
+            "045/T7": DoneEntry(
+                task_hash="b",
+                manual=True,
+                manual_reason="cap",
+                manual_reason_code="cap",
+            ),
+            "045/T8": DoneEntry(task_hash="c"),
+        },
+    )
+    assert report.main([]) == 0
+    out = capsys.readouterr().out
+    assert "manual reasons: cap=1 verification=1" in out
+    assert "manual_pending_verification: 1" in out
+    assert "cap                cap" in out

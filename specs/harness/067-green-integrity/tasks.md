@@ -49,7 +49,7 @@
   scoped testids, deterministic clocks and no source-module imports in e2e;
   convert the savedStore recall and quota e2e failures into regression cases.
 
-- [ ] T9 (AC-9): **Manual taxonomy.** Add `Swarm-Manual-Reason`
+- [x] T9 (AC-9): **Manual taxonomy.** Add `Swarm-Manual-Reason`
   (`swarm-failed`, `cap`, `operator-exception`, `verification`) in
   `record.py`; group the rate and a `manual_pending_verification` class in
   `report.py`/`humanlog.py`. Tests for each reason and the report lines.

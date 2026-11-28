@@ -319,3 +319,21 @@ def test_cache_records_manual_metadata(tmp_path):
     entry = done_entries(repo)["001-example-app/T3"]
     assert entry.manual is True
     assert entry.manual_reason == "by hand"
+
+
+def test_the_manual_reason_code_is_parsed(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _init(repo)
+    task = _task()
+    (repo / "x.txt").write_text("x")
+    _git(repo, "add", "-A")
+    msg = (
+        "swarm: 001-example-app-T3 recorded manually\n\n"
+        f"Swarm-Task: 001-example-app/T3\nSwarm-Task-Hash: {task_hash(task)}\n"
+        "Swarm-Spec-Hash: " + "a" * 64 + "\nSwarm-Run: manual-1\n"
+        "Swarm-Manual: operator verification\nSwarm-Manual-Reason: verification\n"
+    )
+    _git(repo, "commit", "-q", "-m", msg)
+    entry = done_entries(repo)["001-example-app/T3"]
+    assert entry.manual_reason_code == "verification"
