@@ -215,3 +215,24 @@ Dependency spine as it was worked:
 048 T5b test split ─→ T7 factory green ─→ T8–T12 drivers ─→ 053 ─→ 054
 050 (independent)
 ```
+
+## Done — 067 green integrity (v0.9.0, 2026-11-28)
+
+Spec: [`067-green-integrity/`](067-green-integrity/); release note:
+[`docs/releases/0.9.0.md`](../../docs/releases/0.9.0.md).
+
+- `[x]` **T1 readiness** — `hq spec-check`, preflight block, strict per-task and
+  supervisor acceptance.
+- `[x]` **T2 writes** — `tool_log.jsonl`, per-round counts, one v1 landing pass.
+- `[x]` **T3 budget** — frontend/multi-file profiles, `resume_ready`,
+  `hq run --verify-only` (also fixes `hq run --spec/--task` forwarding).
+- `[x]` **T4 model limits** — role-class timeouts, `--probe-tools`, price errors,
+  `phase_timeout`.
+- `[x]` **T5 auditor oracle** — oracle context and `review_unsupported`.
+- `[x]` **T6 release** — strict visual, `hq accept --live`, live-report gate.
+- `[x]` **T7 guards** — mass-deletion stop with archived diff, archive isolation.
+- `[x]` **T8 flake** — `hq verify-flake --changed` and the flow hook.
+- `[x]` **T9 manual** — reason codes, grouped rate, pending verification.
+- `[x]` **T10 release** — v0.9.0 tagged; app pinned and piloted.
+- `[ ]` **Follow-up** — remove v1 after a pilot compares v2 green-rate/cost with
+  v1; regenerate the app's live reports before using `hq accept --live` as a gate.
