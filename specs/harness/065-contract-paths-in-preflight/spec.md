@@ -8,7 +8,7 @@ This repo's first rule is: *never hardcode a target path in the core; drivers ma
 and only through the contract.* Two places break it, and each one makes a gate that
 looks like it ran into one that silently did not.
 
-**`preflight.database_note()`** (`src/swarm/preflight.py:729`) does:
+**`preflight.database_note()`** (`src/swarm/preflight.py:727`) does:
 
 ```python
 script = REPO_ROOT / "swarm" / "db.sh"

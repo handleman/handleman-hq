@@ -142,7 +142,7 @@ pass stays advisory; a stale cache is a typed stop.
   start snapshot.
 - `[ ]` **Preflight and `make factory-audit` bypass the contract** — spec
   [`065-contract-paths-in-preflight/`](065-contract-paths-in-preflight/).
-  `preflight.py:729` uses `REPO_ROOT / "swarm" / "db.sh"` instead of `db.script`, so the
+  `preflight.py:727` uses `REPO_ROOT / "swarm" / "db.sh"` instead of `db.script`, so the
   app's `database:` line has read `no swarm/db.sh` ever since packaging, though
   `harness/db.sh` exists. `Makefile:5` `PY ?= python` is 2.7 in a non-login shell, so the
   documented pre-push gate dies before checking anything. Both break rule #1, and both
