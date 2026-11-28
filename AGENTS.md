@@ -7,6 +7,12 @@ it consumes this package — it does not vendor it.
 
 ## Rules
 
+- **Who reads what.** This file governs the **outer** agent (OpenCode, and any
+  other tool that follows the `AGENTS.md` convention). The crew never reads it:
+  behaviour comes only from the `tasks.md` brief line, the spec, the `swarm.yaml`
+  contract (`src/swarm/contract.py`), the prompts in `src/swarm/`, and the shipped
+  agent skills (`agents/skills/<role>.md`, injected per 044). A rule you want the
+  crew to obey belongs in a spec or a skill file — never here.
 - **One source of truth for the target.** `swarm.yaml` (loaded by
   `src/swarm/contract.py`) decides specs dir, scope, gates, e2e, risk, db, the
   python venv and where run traces go (`runs_dir`). Never hardcode a target path in the core; drivers may, and only
@@ -26,6 +32,23 @@ it consumes this package — it does not vendor it.
   structure (contexts, aggregates, invariants, lifecycles) is
   `docs/domain-model.md`; hard decisions are `docs/adr/`. Update them when a
   term or invariant changes — a drifted glossary is worse than none.
+- **Clarify by grilling first — always with the `question` tool.** Every question
+  to the user (a grilling round, one ambiguity, a choice between approaches) goes
+  through the `question` tool, never as prose in a reply. Probe goal, scope,
+  priorities, edge cases and anything interpretable two ways; keep asking in
+  rounds until the picture is unambiguous, then act. A round asks the whole
+  frontier at once — one entry per decision, your recommended option first and
+  labelled `(Recommended)`, `multiple: true` where choices stack — then waits.
+  Where the `grilling` skill's numbered-round markdown format says otherwise,
+  **this rule wins**.
+- **The queue cannot ask you anything.** Here the queue builds *this* package:
+  `swarm.yaml` points it at `specs/harness/` with scope `src/` + `tests/`. It is
+  unattended CrewAI, so an ambiguous brief produces a guess or a `needs_human`
+  stop hours later — never a question. Settle every decision that shapes a spec
+  through the `question` tool *before* `specs/harness/**` is written: goal, scope,
+  non-goals, edge cases, and what each AC will actually check. An ambiguous brief
+  is an authoring bug, not the crew's problem; `spec.md` records the answers so the
+  run stays explainable.
 - **Spec before code.** Non-trivial changes go through
   `specs/harness/<NNN>-<name>/` (`spec.md` → `plan.md` → `tasks.md`). Small,
   isolated fixes may skip the spec.
