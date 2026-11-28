@@ -54,7 +54,7 @@
   `record.py`; group the rate and a `manual_pending_verification` class in
   `report.py`/`humanlog.py`. Tests for each reason and the report lines.
 
-- [ ] T10 (AC-10): **Verification/release.** Run the factory suite, ruff,
+- [x] T10 (AC-10): **Verification/release.** Run the factory suite, ruff,
   `factory-audit`; write the release note/ROADMAP update; pin the app and pilot
   045 T3–T6 (or the next product spec). Record v1 removal as the follow-up
   decision if v2 matches v1 green-rate/cost.

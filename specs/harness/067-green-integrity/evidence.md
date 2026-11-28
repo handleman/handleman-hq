@@ -82,3 +82,20 @@ signal.
 6. Visual and live evidence are first-class (041/042).
 7. Path isolation and test isolation are guards, not documentation (148
    deletions, flaky quota/savedStore tests).
+
+## v0.9.0 verification (2026-11-28)
+
+- Factory suite: **1033 passed, 9 skipped** (~23 s); `ruff check .` clean;
+  `make factory-audit` OK.
+- New tests: readiness (missing AC/task oracle, archives, covered_by paths),
+  tool log/counters, v1 landing switch, budget profiles/resume predicate,
+  verify-only auditor path, role timeouts/probes/price errors, oracle
+  render/unsupported, live report gate, strict visual failure, mass deletion,
+  flake pairs, manual reason codes and report groups, CLI forwarding.
+- Release: **v0.9.0** tagged; release note `docs/releases/0.9.0.md`.
+- App pilot (comfort-walking-router, 45 product specs): `hq spec-check
+  --strict` → **0 errors, 0 warnings**; `make swarm-test` (pin + preflight) →
+  green; app `pytest` 217 passed after the pin.
+- Follow-up: keep v1 for one release; remove it after a v2-vs-v1 green/cost
+  pilot. Regenerate the app's 008/035 live reports before `hq accept --live`
+  becomes its release gate.
