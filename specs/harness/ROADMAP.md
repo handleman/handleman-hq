@@ -140,13 +140,16 @@ pass stays advisory; a stale cache is a typed stop.
   attributed to the run"); `run-guards.md` describes it as reverting "only that step's
   new paths", which is not what happens. Fix: attribute by the run's own delta and its
   start snapshot.
-- `[ ]` **Preflight and `make factory-audit` bypass the contract** — spec
-  [`065-contract-paths-in-preflight/`](065-contract-paths-in-preflight/).
-  `preflight.py:727` uses `REPO_ROOT / "swarm" / "db.sh"` instead of `db.script`, so the
-  app's `database:` line has read `no swarm/db.sh` ever since packaging, though
-  `harness/db.sh` exists. `Makefile:5` `PY ?= python` is 2.7 in a non-login shell, so the
-  documented pre-push gate dies before checking anything. Both break rule #1, and both
-  make a gate look like it ran when it did not.
+- `[~]` **Preflight and `make factory-audit` bypass the contract** — spec
+  [`065-contract-paths-in-preflight/`](065-contract-paths-in-preflight/), AC-1..4 landed
+  in `16fd7af`. `preflight.py:727` used `REPO_ROOT / "swarm" / "db.sh"` instead of
+  `db.script`, so the app's `database:` line had read `no swarm/db.sh` ever since
+  packaging, though `harness/db.sh` exists and Postgres was up. `Makefile:5`
+  `PY ?= python` is 2.7 in a non-login shell, so the documented pre-push gate died
+  before checking anything. **Still open:** T5 (this checkout has no `.venv`, so bare
+  `make factory-audit` fails loudly rather than passing — pick a factory venv or make
+  `PY=` a documented requirement), T6 (the path-literal grep guard), T7 (release + app
+  pin bump — the app still runs the unfixed 0.8.2).
 
 ## Dependencies
 
