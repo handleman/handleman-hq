@@ -131,17 +131,22 @@ pass stays advisory; a stale cache is a typed stop.
   OpenRouter fallback; decide whether v0.4 flips the default to strict.
 - `[x]` **Provider drift** — `make provider-audit` runs the no-key probe over every
   registry entry (38 providers; local ones are optional and never fatal).
-- `[ ]` **Correction guard reverts what it did not write** — found 2026-11-28 on the
-  app's `045 T7`: the run archived the *operator's* unrelated working-tree files
-  (`AGENTS.md`, `swarm.yaml`, `Makefile`, `.opencode/…`, `.specify/…`) into
-  `<run>/reverted/` and reset the index, undoing a staged `git rm`. `run-guards.md`
-  promises "reverts only that step's new paths"; the implementation keys off the
-  dirty tree, so an agent editing beside the queue loses work. Fix: scope the revert
-  to the delta's own path list, and refuse to revert paths outside task scope.
-- `[ ]` **`preflight` hardcodes a target path** — `src/swarm/preflight.py:729` uses
-  `REPO_ROOT / "swarm" / "db.sh"` instead of the contract's `db.script`, so a target
-  that declares `harness/db.sh` always prints `database: no swarm/db.sh`. That breaks
-  this repo's own rule #1 (target paths reach the core only through `swarm.yaml`).
+- `[ ]` **A run reverts operator edits it did not make** — spec
+  [`064-operator-edit-attribution/`](064-operator-edit-attribution/). Found 2026-11-28 on
+  the app's `045 T7`: `_revert_out_of_scope()` (`flow.py:3061`, 015 AC-10 + 053 AC-3)
+  sweeps the whole dirty tree at save time, so it archived seven files the crew never
+  wrote into `<run>/reverted/` and reset the index, undoing a staged `git rm`. The code
+  comment concedes the attribution ("an operator editing the tree during a run is
+  attributed to the run"); `run-guards.md` describes it as reverting "only that step's
+  new paths", which is not what happens. Fix: attribute by the run's own delta and its
+  start snapshot.
+- `[ ]` **Preflight and `make factory-audit` bypass the contract** — spec
+  [`065-contract-paths-in-preflight/`](065-contract-paths-in-preflight/).
+  `preflight.py:729` uses `REPO_ROOT / "swarm" / "db.sh"` instead of `db.script`, so the
+  app's `database:` line has read `no swarm/db.sh` ever since packaging, though
+  `harness/db.sh` exists. `Makefile:5` `PY ?= python` is 2.7 in a non-login shell, so the
+  documented pre-push gate dies before checking anything. Both break rule #1, and both
+  make a gate look like it ran when it did not.
 
 ## Dependencies
 
