@@ -73,6 +73,9 @@ class SwarmState(BaseModel):
     flow_version: str = "v1"
     # 067 AC-2: per-round tool telemetry (read/write/landed counts).
     rounds: list[dict[str, Any]] = []
+    # 067 AC-3: a cap after a green, reviewed delta is resumable, not discarded.
+    resume_ready: bool = False
+    resume_note: str = ""
     implementer: dict[str, Any] = {}
     auditor: dict[str, Any] = {}
     approval_required: bool = False
@@ -1293,6 +1296,7 @@ class SwarmFlow(Flow[SwarmState]):
         replan: bool = False,
         commit: bool = True,
         require_approval: bool | None = None,
+        verify_only: bool = False,
     ) -> None:
         super().__init__()
         self._spec_dir = spec_dir
@@ -1395,6 +1399,7 @@ class SwarmFlow(Flow[SwarmState]):
             }
         atexit.register(self._cleanup)
         self._require_approval = bool(require_approval)
+        self._verify_only = bool(verify_only)
         self.state.approval_required = self._require_approval
         self._install_signals()
         # Baseline before any LLM/tool call: only this run's changes count.
@@ -3400,6 +3405,11 @@ class SwarmFlow(Flow[SwarmState]):
         from swarm.tools_guarded import snapshot_worktree
 
         self._baseline = snapshot_worktree()
+        if self._verify_only:
+            # 067 AC-3: verify the surviving delta, not a new run's changes.
+            self._baseline = {}
+            self.state.flow_version = "v2"
+            self.state.recovery_note = "verify-only: auditing the existing delta"
         # 027: remember what the e2e specs asserted before this run, so ANY edit
         # to them (coder or repair crew) can be checked for weakening.
         self._e2e_baseline: dict[str, Any] = {}
@@ -3641,6 +3651,11 @@ class SwarmFlow(Flow[SwarmState]):
                 return ""
 
         try:
+            # 067 AC-3: verify-only skips implementation and audits the delta.
+            if self._verify_only:
+                self._run_verify_only(task)
+                self.state.changed_files = run_delta(self._baseline)
+                return self.state.result
             # 061: one whole-task implementer + deterministic gates + one auditor.
             # The v1 branch below stays reachable with SWARM_FLOW_V2=0.
             if flow_v2_enabled():
@@ -4213,6 +4228,23 @@ class SwarmFlow(Flow[SwarmState]):
             self.state.result = str(e)[:4000]
             self.state.budget_note = str(e)[:500]
             self.state.status = "budget_exhausted"
+            # 067 AC-3: never throw away a complete, reviewed, green delta just
+            # because the cap fired before the next call. Keep it for a
+            # verify-only resume; a red delta still follows 059 isolation.
+            from swarm import budget as _budget
+
+            surviving = self._in_scope_paths(run_delta(self._baseline))
+            if _budget.resume_ready(
+                _gates_green(self.state.gates),
+                self.state.review_verdict == "pass",
+                bool(surviving),
+            ):
+                self.state.resume_ready = True
+                self.state.resume_note = (
+                    "green gates + review pass survived the cap; run the task with "
+                    "`hq run --verify-only` to audit and commit the delta"
+                )
+                print(f"BUDGET: {self.state.resume_note}", flush=True)
             print(f"BUDGET EXHAUSTED: {e} — pilot stopped", flush=True)
             self.save_run("budget_exhausted")
             return self.state.result
@@ -4369,6 +4401,47 @@ class SwarmFlow(Flow[SwarmState]):
             ),
         ]
         return "\n".join(lines)
+
+    def _run_verify_only(self, task: Any) -> str:
+        """067 AC-3: audit a surviving delta; never call the implementer."""
+        from swarm.crew import build_auditor_crew
+        from swarm.tools_guarded import run_delta
+
+        changed = self._in_scope_paths(run_delta(self._baseline))
+        if not changed:
+            self.state.result = "verify-only: no in-scope delta to audit"
+            print(self.state.result, flush=True)
+            return self.state.result
+        self.state.changed_files = list(changed)
+        changed, gates, transcript, _missing = self._v2_gate_run(changed)
+        self.state.gates = gates
+        self.state.transcript = transcript
+        self._record_gate_selection("full", gate_commands(), [], gates)
+        self._record_best_delta(gates)
+        if not _gates_green(gates):
+            self.state.result = "verify-only: gates are red; the delta was not accepted"
+            print(self.state.result, flush=True)
+            return self.state.result
+        e2e_note = self._v2_e2e_round(changed)
+        if e2e_note:
+            self.state.result = f"verify-only: e2e red: {e2e_note}"[:4000]
+            print(self.state.result, flush=True)
+            return self.state.result
+        auditor = self.state.auditor
+        auditor["rounds"] = int(auditor.get("rounds") or 0) + 1
+        auditor.setdefault("verdicts", [])
+        context = self._v2_audit_context(task, changed, transcript)
+        _, audit_out = self._kickoff(
+            lambda context=context: build_auditor_crew(self._spec_dir, task, context),
+            role="auditor",
+            step="audit",
+        )
+        verdict = reviewer_verdict(audit_out)
+        auditor["verdicts"].append(verdict)
+        self.state.review_verdict = verdict if verdict != "unknown" else "blocked"
+        self.state.review_text = audit_out
+        self.state.result = audit_out[:8000]
+        return self.state.result
 
     def _run_crew_v2(self, task: Any) -> str:
         """061: whole-task implementer → deterministic gates → one auditor.
@@ -5019,6 +5092,8 @@ class SwarmFlow(Flow[SwarmState]):
                 ),
             },
             "budget_note": self.state.budget_note,
+            "resume_ready": self.state.resume_ready,
+            "resume_note": self.state.resume_note,
             "host_suspended": suspended,
             "drivers": self.state.drivers,
             "visual": self.state.visual,
@@ -5555,6 +5630,7 @@ def run_tasks(
     commit: bool = True,
     single: bool = False,
     require_approval: bool | None = None,
+    verify_only: bool = False,
 ) -> Any:
     """Run one spec task per SwarmFlow; on green, loop to the next task and spec.
 
@@ -5581,6 +5657,7 @@ def run_tasks(
                 replan=replan,
                 commit=commit,
                 require_approval=require_approval,
+                verify_only=verify_only,
             )
             status = flow.kickoff()
             yield flow, status
@@ -5592,9 +5669,17 @@ def run_tasks(
             if status != "green" and not task_cap:
                 return
             if task_cap:
-                # 015 AC-6: a per-task cap must not block the rest of the queue,
-                # but it must not leak its partial delta into the next task (059).
-                _discard_partial_task(flow)
+                # 015 AC-6: a per-task cap must not block the rest of the queue.
+                # 067 AC-3: a reviewed, green delta is kept for verify-only; a
+                # red/partial delta still follows 059 isolation.
+                if getattr(flow.state, "resume_ready", False):
+                    print(
+                        f"{spec_dir}/{task_id}: green delta kept after the cap — "
+                        "run it with `hq run --verify-only`",
+                        flush=True,
+                    )
+                else:
+                    _discard_partial_task(flow)
                 from swarm.supervise import mark_retry_later
 
                 mark_retry_later(f"{spec_dir}/{task_id}")
@@ -5665,6 +5750,8 @@ def main() -> None:
     ap.add_argument("--require-approval", action="store_true", default=None,
                     help="hold this run's green result at awaiting_approval for a look "
                     "(a per-run flag; the swarm merges by default)")
+    ap.add_argument("--verify-only", action="store_true", default=False,
+                    help="audit the existing delta without re-implementing (067 AC-3)")
     ap.add_argument("--approve", action="store_true", default=False,
                     help="commit a held run now, or write the approval ledger when none is held")
     args = ap.parse_args()
@@ -5700,6 +5787,7 @@ def main() -> None:
         commit=not args.no_commit,
         single=args.single,
         require_approval=args.require_approval,
+        verify_only=args.verify_only,
     ):
         print(f"{flow.state.task_id}: {status}", flush=True)
     _exit_soon()

@@ -103,6 +103,15 @@ def main(argv: list[str] | None = None) -> int:
     ):
         sub.add_parser(name, help=text)
 
+    # 067: `hq run` forwards its whole option list to swarm.flow. argparse's
+    # REMAINDER does not reliably capture leading options (`hq run --spec 040`
+    # failed with "unrecognized arguments"), so split the verb here.
+    if argv[:1] == ["run"]:
+        if "--help" in argv or "-h" in argv:
+            return subprocess.call([sys.executable, "-m", "swarm.flow", "--help"])
+        target = Path.cwd()
+        return _forward("swarm.flow", argv[1:], target=target)
+
     args = parser.parse_args(argv)
     if args.version or not args.command:
         print(f"hq {_version()}")

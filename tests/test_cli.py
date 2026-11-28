@@ -26,3 +26,19 @@ def test_spec_check_forwards_to_readiness(monkeypatch):
     monkeypatch.setattr(cli, "_forward", fake_forward)
     assert cli.main(["spec-check", "--strict"]) == 0
     assert calls == [("swarm.readiness", ["--strict"])]
+
+
+def test_run_forwards_leading_options(monkeypatch):
+    from swarm import cli
+
+    calls: list[tuple[str, list[str]]] = []
+
+    def fake_forward(module: str, args: list[str], *, target=None) -> int:
+        calls.append((module, list(args)))
+        return 0
+
+    monkeypatch.setattr(cli, "_forward", fake_forward)
+    assert cli.main(["run", "--verify-only", "--spec", "045", "--task", "T3"]) == 0
+    assert calls == [
+        ("swarm.flow", ["--verify-only", "--spec", "045", "--task", "T3"])
+    ]

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from swarm.budget import profile_multiplier, scaled_caps, task_profile
+from swarm.budget import profile_multiplier, resume_ready, scaled_caps, task_profile
 
 
 def test_profiles_from_briefs_and_spec_names() -> None:
@@ -58,3 +58,29 @@ def test_coding_multiplier_leaves_caps_alone() -> None:
     )
     assert caps["tokens"] == 4_000_000
     assert caps["cost_task"] == 3.0
+
+
+def test_frontend_and_multi_file_profiles():
+    assert task_profile("Update `frontend/src/App.svelte`") == "frontend"
+    assert task_profile("Wire the component") == "frontend"
+    brief = (
+        "Touch `a.py`, `b.py` and `c.py` for AC-1, AC-2 and AC-3."
+    )
+    assert task_profile(brief) == "multi-file"
+    assert task_profile("Touch `a.py` and `b.py` for AC-1 and AC-2") == "coding"
+
+
+def test_frontend_and_multi_file_get_headroom(monkeypatch):
+    assert profile_multiplier("frontend") == 1.5
+    assert profile_multiplier("multi-file") == 2.0
+    monkeypatch.setenv("SWARM_FRONTEND_CAP_MULTIPLIER", "1.8")
+    monkeypatch.setenv("SWARM_MULTIFILE_CAP_MULTIPLIER", "2.5")
+    assert profile_multiplier("frontend") == 1.8
+    assert profile_multiplier("multi-file") == 2.5
+
+
+def test_resume_ready_only_after_a_green_reviewed_delta():
+    assert resume_ready(True, True, True) is True
+    assert resume_ready(False, True, True) is False
+    assert resume_ready(True, False, True) is False
+    assert resume_ready(True, True, False) is False

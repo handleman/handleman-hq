@@ -13,7 +13,7 @@
   the v2 no-delta feedback + one senior landing pass to v1 (or deprecate v1).
   Tests: a no-write round is escalated, a no-delta stop carries the tool log.
 
-- [ ] T3 (AC-3): **Budget resume.** Add the task-shape `frontend`/`multi-file`
+- [x] T3 (AC-3): **Budget resume.** Add the task-shape `frontend`/`multi-file`
   profile to `budget.py`; when a cap fires after green gates + review pass,
   record `resume_ready` and keep the delta. Add a verify-only resume that runs
   audit/acceptance without re-implementing. Non-green cap still isolates/discards

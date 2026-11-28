@@ -321,3 +321,17 @@ def test_crew_contract_errors_are_non_retryable():
         Exception("PydanticSerializationUnexpectedValue: output")
     )
     assert not flow._crew_contract_error(Exception("connection timed out"))
+
+
+def test_verify_only_skips_the_implementer(monkeypatch):
+    log = {"roles": [], "crews": []}
+    fake = _Flow(
+        gates=[{"pytest -q": 0}],
+        outputs=["GATE EVIDENCE\nVERDICT: PASS"],
+        log=log,
+    )
+    flow.SwarmFlow._run_verify_only(fake, _task())
+    assert log["roles"] == ["auditor"]
+    assert fake.state.auditor["rounds"] == 1
+    assert fake.state.review_verdict == "pass"
+    assert fake.state.changed_files == ["app/x.py"]
