@@ -56,7 +56,7 @@ how fast the rest of the suite ran is not a gate. This spec makes it one.
       behaviour is asserted on the allowlist decision, not on real nested-pytest timing.
 - [ ] AC-4: The suite is hermetic w.r.t. configuration: it cannot read a `.env` or
       model vars from outside the repo under test, and a test asserts that invariant.
-- [ ] AC-5: A `make setup` target creates the `.venv` the contract already declares, and
+- [x] AC-5: A `make setup` target creates the `.venv` the contract already declares, and
       the documented release gate (`make setup && make test-core && make factory-audit`)
       succeeds from a bare clone.
 - [ ] AC-6: `run.sh` / `stop.sh` act on this repo's pilot only: the pid file is

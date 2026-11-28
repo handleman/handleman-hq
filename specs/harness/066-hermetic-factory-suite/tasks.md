@@ -11,7 +11,7 @@
   Suite time: 157 s → 25 s.
 - [x] T3 (AC-2): Add a conftest fixture putting the venv's `bin` on `PATH`, and convert the remaining binary-dependent assertions to named skips when a tool is genuinely absent.
 - [ ] T4 (AC-4): Autouse-clear `SWARM_*`, provider keys and `SWARM_TARGET` per session, plus a test asserting no config above the repo is visible.
-- [ ] T5 (AC-5): Add `make setup` (uv venv 3.12 + editable `.[dev]` install) and document `make setup && make test-core && make factory-audit` as the release gate in `docs/testing.md`.
+- [x] T5 (AC-5): Add `make setup` (uv venv 3.12 + editable `.[dev]` install) and document `make setup && make test-core && make factory-audit` as the release gate in `docs/testing.md`. — done in `d62ecd4`: the target builds the venv, installs `-e ".[dev]"`, notes that `.env` is absent without inventing one, then runs the gate. Proven from a **fresh clone** into a temp dir: venv created from nothing, `988 passed, 6 skipped` in ~38 s, `factory-audit: OK`. This also closed a doc gap: `docs/setup.md:19` has always told people to `cp .env.example .env`, and that file never existed.
 - [ ] T6 (AC-6): Anchor `run.sh`/`stop.sh` to this repo (repo-local pid file, path-qualified pattern fallback) and test that a pattern from one target cannot match another's process.
 - [ ] T7 (AC-1): Add CI running the gate from a bare clone on 3.12 and 3.13 with no network, so a release cannot cite an out-of-repo suite count again.
 - [ ] T8 (AC-1): Cut the release only after the gate passes in-repo twice from clean clones; bump the app's `harness/requirements.txt` pin in the same window.

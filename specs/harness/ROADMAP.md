@@ -167,8 +167,12 @@ pass stays advisory; a stale cache is a typed stop.
   because the app repo's `.env` leaked `180` into the session. Now: **988 passed,
   6 skipped, ~25 s, identical in both venvs**; `ruff` clean.
   **Open:** T4 (seal ambient `SWARM_*` — conftest currently *prefers* inherited values via
-  `if not os.environ.get(key)`), T5 (`make setup`), T6 (repo-anchored `stop.sh`),
-  T7 (CI from a bare clone), T8 (release only after that).
+  `if not os.environ.get(key)`), T6 (repo-anchored `stop.sh`), T7 (CI from a bare clone),
+  T8 (release only after that).
+  **Closed:** T5 — `make setup` landed, and a fresh clone into a temp dir built the venv
+  from nothing and passed the gate (`988 passed, 6 skipped`, audit OK). That also retro-fixed
+  `docs/setup.md:19`, which had told people for months to copy a `.env.example` that never
+  existed.
 - [ ] **`stop.sh` kills by machine-wide pattern** — `pkill -f "swarm\.flow"` matches any
   target repo's pilot, so `make stop` in one checkout can stop another's run. Folded into
   066 AC-6 (repo-anchored pid + pattern).
