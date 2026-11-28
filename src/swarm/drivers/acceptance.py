@@ -350,8 +350,80 @@ def load_covered_by(spec_dir: Path) -> dict[str, str]:
     return out
 
 
-def live_report_problems(spec_dirs: list[Path]) -> list[str]:
-    """067 AC-6: a declared live spec needs a PASS report in the release gate."""
+LIVE_MAX_AGE_ENV = "SWARM_ACCEPT_LIVE_MAX_AGE_DAYS"
+LIVE_MAX_AGE_DEFAULT = 7.0
+
+
+def _live_max_age_days(env: Mapping[str, str] | None = None) -> float:
+    source = os.environ if env is None else env
+    try:
+        return max(0.0, float(source.get(LIVE_MAX_AGE_ENV, LIVE_MAX_AGE_DEFAULT)))
+    except (TypeError, ValueError):
+        return LIVE_MAX_AGE_DEFAULT
+
+
+def _git_output(root: Path, args: list[str]) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(
+            ["git", *args],
+            cwd=str(root),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return 1, ""
+    return proc.returncode, proc.stdout.strip()
+
+
+def _live_staleness(
+    text: str, root: Path, max_age_days: float
+) -> str:
+    """068 AC-2: age and, when recorded, the commit's source delta."""
+    generated = re.search(r"^Generated:\s*(\S+)", text, re.MULTILINE)
+    commit = re.search(r"^Commit:\s*([0-9a-f]{7,40})", text, re.MULTILINE)
+    reasons: list[str] = []
+    if generated and max_age_days > 0:
+        try:
+            stamp = datetime.fromisoformat(generated.group(1))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=UTC)
+            age = (datetime.now(UTC) - stamp).total_seconds() / 86400
+            if age > max_age_days:
+                reasons.append(
+                    f"report is {age:.1f} days old (max {max_age_days:g}); "
+                    "rerun `make accept-live`"
+                )
+        except ValueError:
+            reasons.append("report has an unreadable Generated timestamp")
+    if commit:
+        sha = commit.group(1)
+        rc, _ = _git_output(root, ["merge-base", "--is-ancestor", sha, "HEAD"])
+        if rc != 0:
+            reasons.append(f"recorded commit {sha} is not an ancestor of HEAD")
+        else:
+            scope = list(_contract.current(root).scope)
+            rc, changed = _git_output(
+                root, ["diff", "--name-only", f"{sha}..HEAD", "--", *scope]
+            )
+            if rc == 0 and changed:
+                first = changed.splitlines()[:4]
+                reasons.append(
+                    "source changed since the report: " + ", ".join(first)
+                )
+    return "; ".join(reasons)
+
+
+def live_report_problems(
+    spec_dirs: list[Path],
+    *,
+    root: Path | None = None,
+    env: Mapping[str, str] | None = None,
+) -> list[str]:
+    """067 AC-6/068 AC-2: a declared live spec needs a current PASS report."""
+    base = Path(root or REPO_ROOT)
+    max_age = _live_max_age_days(env)
     problems: list[str] = []
     for spec_dir in spec_dirs:
         live = spec_dir / "live.toml"
@@ -388,11 +460,16 @@ def live_report_problems(spec_dirs: list[Path]) -> list[str]:
             problems.append(
                 f"live {spec_dir.name}: acceptance-live.md has failing AC(s)"
             )
-        elif not passed:
+            continue
+        if not passed:
             problems.append(
                 f"live {spec_dir.name}: acceptance-live.md has no PASS row "
                 "(a skipped live check is not a release pass)"
             )
+            continue
+        stale = _live_staleness(text, base, max_age)
+        if stale:
+            problems.append(f"live {spec_dir.name}: {stale}")
     return problems
 
 
@@ -1225,7 +1302,9 @@ def run(
                     f"design {spec_dir.name}: no [[visual]] check (062 AC-2)"
                 )
         if require_live:
-            report.config_errors.extend(live_report_problems([spec_dir]))
+            report.config_errors.extend(
+                live_report_problems([spec_dir], root=root)
+            )
         covered = (
             {check.ac for check in report.checks}
             | set(report.not_applicable)

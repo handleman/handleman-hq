@@ -65,3 +65,20 @@ def test_report_groups_manual_reasons_and_pending_verification(monkeypatch, caps
     assert "manual reasons: cap=1 verification=1" in out
     assert "manual_pending_verification: 1" in out
     assert "cap                cap" in out
+
+
+def test_the_report_headlines_the_operator_rescue_rate(monkeypatch, capsys):
+    monkeypatch.setattr(report, "collect", list)
+    monkeypatch.setattr(
+        "swarm.done.done_entries",
+        lambda: {
+            "045/T6": DoneEntry(task_hash="a", manual=True, manual_reason_code="verification"),
+            "045/T7": DoneEntry(task_hash="b", manual=True, manual_reason_code="cap"),
+            "045/T8": DoneEntry(task_hash="c"),
+            "045/T9": DoneEntry(task_hash="d"),
+        },
+    )
+    assert report.main([]) == 0
+    out = capsys.readouterr().out
+    assert "operator-rescue: 2/4 (50% by hand)" in out
+    assert "manual reasons: cap=1 verification=1" in out

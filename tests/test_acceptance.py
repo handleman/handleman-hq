@@ -791,3 +791,85 @@ def test_strict_makes_a_missing_visual_config_fatal(monkeypatch):
     assert report.verdict == "UNVERIFIED"
     monkeypatch.setenv(STRICT_ENV, "1")
     assert report.verdict == "FAIL"
+
+
+def _live_spec(tmp_path):
+    spec = tmp_path / "specs" / "product" / "008-live"
+    spec.mkdir(parents=True)
+    (spec / "live.toml").write_text(
+        '[target]\nkind = "remote"\n\n[[check]]\nac = "AC-1"\nkind = "exists"\n'
+    )
+    return spec
+
+
+def test_live_release_gate_rejects_an_old_report(tmp_path):
+    from swarm.drivers.acceptance import live_report_problems
+
+    spec = _live_spec(tmp_path)
+    (spec / "acceptance-live.md").write_text(
+        "# 008\n\nGenerated: 2020-01-01T00:00:00Z\n\n"
+        "| AC | Verdict | Evidence |\n| --- | --- | --- |\n| AC-1 | PASS | live |\n"
+    )
+
+    problems = live_report_problems([spec], root=tmp_path)
+
+    assert any("days old" in problem for problem in problems)
+
+
+def _commit_repo(tmp_path):
+    import subprocess
+
+    (tmp_path / "swarm.yaml").write_text("specs_dir: specs/product\nscope: [src/]\n")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "app.py").write_text("x")
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.email", "t@t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "config", "user.name", "t"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=tmp_path, check=True)
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True
+    ).stdout.strip()
+    return sha
+
+
+def test_live_release_gate_uses_the_recorded_commit(tmp_path):
+    from swarm.drivers.acceptance import live_report_problems
+
+    sha = _commit_repo(tmp_path)
+    spec = _live_spec(tmp_path)
+    report = spec / "acceptance-live.md"
+    report.write_text(
+        "# 008\n\nGenerated: 2026-11-29T00:00:00Z\n"
+        f"Commit: {sha}\n\n"
+        "| AC | Verdict | Evidence |\n| --- | --- | --- |\n| AC-1 | PASS | live |\n"
+    )
+    env = {"SWARM_ACCEPT_LIVE_MAX_AGE_DAYS": "0"}
+
+    assert live_report_problems([spec], root=tmp_path, env=env) == []
+
+    (tmp_path / "src" / "app.py").write_text("changed")
+    import subprocess
+
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "change"], cwd=tmp_path, check=True)
+
+    problems = live_report_problems([spec], root=tmp_path, env=env)
+    assert any("source changed since the report" in problem for problem in problems)
+
+
+def test_live_release_gate_rejects_an_unknown_commit(tmp_path):
+    from swarm.drivers.acceptance import live_report_problems
+
+    _commit_repo(tmp_path)
+    spec = _live_spec(tmp_path)
+    (spec / "acceptance-live.md").write_text(
+        "# 008\n\nGenerated: 2026-11-29T00:00:00Z\nCommit: deadbeef\n\n"
+        "| AC | Verdict | Evidence |\n| --- | --- | --- |\n| AC-1 | PASS | live |\n"
+    )
+
+    problems = live_report_problems(
+        [spec], root=tmp_path, env={"SWARM_ACCEPT_LIVE_MAX_AGE_DAYS": "0"}
+    )
+
+    assert any("not an ancestor" in problem for problem in problems)

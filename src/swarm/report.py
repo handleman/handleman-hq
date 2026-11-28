@@ -191,6 +191,14 @@ def render(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def rescue_rate(entries: dict[str, Any]) -> dict[str, int]:
+    """068 AC-3: the headline 067 metric — manual completions / all tasks."""
+    manual = sum(1 for entry in entries.values() if getattr(entry, "manual", False))
+    total = len(entries)
+    percent = round(100 * manual / total) if total else 0
+    return {"manual": manual, "total": total, "percent": percent}
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
@@ -214,6 +222,11 @@ def main(argv: list[str] | None = None) -> int:
     entries = done_entries()
     manual = sorted(key for key, entry in entries.items() if entry.manual)
     if entries:
+        rate = rescue_rate(entries)
+        print(
+            f"operator-rescue: {rate['manual']}/{rate['total']} "
+            f"({rate['percent']}% by hand)"
+        )
         print(f"manual completions: {len(manual)}/{len(entries)}")
         codes: dict[str, int] = {}
         for key in manual:
