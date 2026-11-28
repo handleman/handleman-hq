@@ -225,7 +225,9 @@ Spec: [`068-green-gaps/`](068-green-gaps/). Three cheap gaps left after 067:
   recorded commit must match the source; the app live lane writes `Commit:`.
 - `[x]` **T3 rescue rate** — `hq report` headlines
   `operator-rescue: manual/total (pct)`.
-- `[ ]` **T4 verification/release** — after the 007 T9 pilot, bump/pin.
+- `[x]` **T5 path-aware delta** — `e2e/x.spec.ts` resolves to the contract root;
+  closes the 007 T9 false red.
+- `[ ]` **T4 verification/release** — v0.9.1 bump/pin after the 007 T9 pilot.
 
 ## Done — 067 green integrity (v0.9.0, 2026-11-28)
 

@@ -52,3 +52,7 @@ This is a small follow-up, not another program.
   `manual_pending_verification`.
 - [ ] AC-4: **Verification.** Factory pytest/ruff/audit are green; the app's
   `make swarm-test`/`hq spec-check --strict` stay green after the pin.
+- [ ] AC-5: **Path-aware delta guard.** A brief naming `e2e/x.spec.ts` resolves
+  against the contract's `e2e_root` (e.g. `frontend/e2e/x.spec.ts`); it is not a
+  false missing deliverable, and a created file at the resolved path satisfies
+  the brief. Tests cover the existing and newly-created cases.

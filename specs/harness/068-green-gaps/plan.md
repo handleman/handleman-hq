@@ -13,7 +13,10 @@
 3. **Rescue rate.** In `report.py`, print
    `operator-rescue: <manual>/<total> (<pct>%)` next to the existing reason
    groups. Keep `--fail-on-manual` semantics.
-4. **Verify/release.** Factory suite, ruff and `factory-audit`; bump/pin after
+4. **Path-aware delta guard.** Canonicalise brief e2e paths against the
+   contract (`e2e_root` + `e2e_dir`) in `guards.delta_record`, including replay
+   `expected` paths; add the 007 T9 false-red as a regression test.
+5. **Verify/release.** Factory suite, ruff and `factory-audit`; bump/pin after
    the 007 pilot finishes, not while it is running.
 
 ## Risks

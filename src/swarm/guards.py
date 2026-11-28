@@ -300,6 +300,26 @@ def summary_of(record: Mapping[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _canonical_brief_path(path: str, repo_root: Path) -> str:
+    """Resolve a brief path against the contract's e2e root (068 AC-5).
+
+    A brief often says `e2e/x.spec.ts` while the target's contract puts browser
+    specs under `frontend/e2e/`. Treating the short form as a missing
+    deliverable stopped 007 T9 after the work landed.
+    """
+    from swarm import contract as _contract
+
+    text = str(path).replace("\\", "/").strip()
+    if not text:
+        return text
+    c = _contract.current(repo_root)
+    root = c.e2e_root.strip("/")
+    e2e_dir = c.e2e_dir.strip("/")
+    if root and e2e_dir and text.startswith(f"{e2e_dir}/"):
+        return f"{root}/{text}"
+    return text
+
+
 def delta_record(
     brief: str,
     changed: Iterable[str],
@@ -324,7 +344,13 @@ def delta_record(
         # brief can name a file that did not exist yet at that base commit, and
         # the frozen case is the evidence of what a green run actually changed
         # (007-T2 stopped here on 2026-11-16).
-        named = sorted({str(path).strip() for path in expected if str(path).strip()})
+        named = sorted(
+            {
+                _canonical_brief_path(str(path), repo_root)
+                for path in expected
+                if str(path).strip()
+            }
+        )
     else:
         from swarm import evidence as _ev
 
@@ -333,7 +359,7 @@ def delta_record(
         # deliverable. Only directory-qualified (or existing root) paths can be
         # `missing`; and a purely referenced path is never required.
         named = [
-            path
+            _canonical_brief_path(path, repo_root)
             for path in brief_paths(brief)
             if not path.startswith("specs/")
             and ("/" in path or (repo_root / path).exists())

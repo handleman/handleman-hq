@@ -13,3 +13,7 @@
   `manual_pending_verification`.
 - [ ] T4 (AC-4): Run the factory suite, ruff and `factory-audit`; after the 007
   pilot, bump/pin the app and confirm `make swarm-test`/`spec-check` stay green.
+- [x] T5 (AC-5): Canonicalise brief-named e2e paths against the contract in
+  `guards.delta_record`; cover the `e2e/x.spec.ts` -> `frontend/e2e/x.spec.ts`
+  existing/created cases in `tests/test_guards.py`. This closes the 007 T9
+  `delta_incomplete` false red.

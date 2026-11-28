@@ -311,3 +311,34 @@ def test_the_operator_can_allow_a_mass_deletion(tmp_path):
     )
     assert result["trigger"] is False
     assert result["allowed"] is True
+
+
+def test_a_short_e2e_path_resolves_against_the_contract_root(tmp_path):
+    from swarm import guards
+
+    (tmp_path / "swarm.yaml").write_text("e2e_root: frontend\ne2e_dir: e2e\n")
+    spec = tmp_path / "frontend" / "e2e" / "geolocation.spec.ts"
+    spec.parent.mkdir(parents=True)
+    spec.write_text("// existing\n")
+
+    record = guards.delta_record(
+        "Keep `e2e/geolocation.spec.ts` green.", ["app/main.py"], tmp_path
+    )
+
+    assert record["named"] == ["frontend/e2e/geolocation.spec.ts"]
+    assert record["missing"] == []
+    assert record["untouched"] == ["frontend/e2e/geolocation.spec.ts"]
+
+
+def test_a_created_short_e2e_path_satisfies_the_brief(tmp_path):
+    from swarm import guards
+
+    (tmp_path / "swarm.yaml").write_text("e2e_root: frontend\ne2e_dir: e2e\n")
+
+    record = guards.delta_record(
+        "Add `e2e/new.spec.ts`.", ["frontend/e2e/new.spec.ts"], tmp_path
+    )
+
+    assert record["named"] == ["frontend/e2e/new.spec.ts"]
+    assert record["missing"] == []
+    assert record["reason"] == ""
