@@ -249,8 +249,11 @@ class TrimmedFileReadTool(FileReadTool):
             supplied = args[0]
         if supplied is None:
             supplied = getattr(self, "file_path", None)
+        from swarm import tool_log
+
         target = _read_target(str(supplied), getattr(self, "base_dir", None))
         if target is None:
+            tool_log.record(self.name, str(supplied), False, write=False)
             return f"BLOCKED: unsafe or secret read path: {supplied!r}"
         if "file_path" in kwargs or not args:
             kwargs["file_path"] = str(target)
@@ -264,6 +267,7 @@ class TrimmedFileReadTool(FileReadTool):
         except (TypeError, ValueError):
             start_line = 1
         out = super()._run(*args, **kwargs)
+        tool_log.record(self.name, str(target), True, len(out), write=False)
         cap = coder_read_chars() if self.env_cap else int(self.max_observation)
         if len(out) > cap:
             return self._truncate(out, start_line, cap, target)
@@ -356,24 +360,28 @@ class EditTool(BaseTool):
     test_only: bool = False
 
     def _run(self, path: str, oldString: str, newString: str, **kwargs: Any) -> str:
-        from swarm import tests_first
+        from swarm import tests_first, tool_log
+
+        def outcome(message: str, *, ok: bool, chars: int = 0) -> str:
+            tool_log.record(self.name, path, ok, chars, write=True)
+            return message
 
         if self.test_only and not tests_first.is_test_path(path):
-            return f"BLOCKED: the Test Author writes tests only, not {path}"
+            return outcome(f"BLOCKED: the Test Author writes tests only, not {path}", ok=False)
         frozen = _frozen_error(path)
         if frozen:
-            return frozen
+            return outcome(frozen, ok=False)
         target, err = _write_target(path)
         if target is None:
-            return err
+            return outcome(err, ok=False)
         if not target.is_file():
-            return f"BLOCKED: {path} does not exist (create via plan step first)"
+            return outcome(f"BLOCKED: {path} does not exist (create via plan step first)", ok=False)
         text = target.read_text()
         count = text.count(oldString)
         if count != 1:
-            return f"BLOCKED: oldString occurs {count}x in {path} (need exactly 1)"
+            return outcome(f"BLOCKED: oldString occurs {count}x in {path} (need exactly 1)", ok=False)
         target.write_text(text.replace(oldString, newString, 1))
-        return f"OK: edited {path}"
+        return outcome(f"OK: edited {path}", ok=True, chars=len(newString))
 
     async def _arun(self, *args: Any, **kwargs: Any) -> str:
         return self._run(*args, **kwargs)
@@ -449,6 +457,15 @@ class SearchTool(BaseTool):
         return resolved, ""
 
     def _run(self, pattern: str, path: str = "", **kwargs: Any) -> str:
+        from swarm import tool_log
+
+        out = self._search(pattern, path, **kwargs)
+        tool_log.record(
+            self.name, path or ".", not out.startswith("BLOCKED"), len(out), write=False
+        )
+        return out
+
+    def _search(self, pattern: str, path: str = "", **kwargs: Any) -> str:
         import re as _re
 
         if not str(pattern or "").strip():
@@ -877,21 +894,25 @@ class CreateTool(BaseTool):
     test_only: bool = False
 
     def _run(self, path: str, content: str = "", **kwargs: Any) -> str:
-        from swarm import tests_first
+        from swarm import tests_first, tool_log
+
+        def outcome(message: str, *, ok: bool, chars: int = 0) -> str:
+            tool_log.record(self.name, path, ok, chars, write=True)
+            return message
 
         if self.test_only and not tests_first.is_test_path(path):
-            return f"BLOCKED: the Test Author writes tests only, not {path}"
+            return outcome(f"BLOCKED: the Test Author writes tests only, not {path}", ok=False)
         frozen = _frozen_error(path)
         if frozen:
-            return frozen
+            return outcome(frozen, ok=False)
         target, err = _write_target(path)
         if target is None:
-            return err
+            return outcome(err, ok=False)
         if target.exists():
-            return f"BLOCKED: {path} already exists (use Repo Edit)"
+            return outcome(f"BLOCKED: {path} already exists (use Repo Edit)", ok=False)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content)
-        return f"OK: created {path} ({len(content)} chars)"
+        return outcome(f"OK: created {path} ({len(content)} chars)", ok=True, chars=len(content))
 
     async def _arun(self, *args: Any, **kwargs: Any) -> str:
         return self._run(*args, **kwargs)

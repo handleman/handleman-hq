@@ -7,7 +7,7 @@
   and record the oracle result. Unit tests for missing oracle/acceptance and an
   archive `specs_dir`.
 
-- [ ] T2 (AC-2): **Writes and no-delta.** Add `tool_log.jsonl` from the file
+- [x] T2 (AC-2): **Writes and no-delta.** Add `tool_log.jsonl` from the file
   tools (path/outcome/bytes only), per-round `read_calls`/`write_calls`/`landed`
   in `run.json`, and reject a final answer with no write and no delta. Backport
   the v2 no-delta feedback + one senior landing pass to v1 (or deprecate v1).

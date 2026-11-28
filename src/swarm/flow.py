@@ -71,6 +71,8 @@ class SwarmState(BaseModel):
     changed_files: list[str] = []
     # 061: which loop ran, and the v2 implementer/auditor summary.
     flow_version: str = "v1"
+    # 067 AC-2: per-round tool telemetry (read/write/landed counts).
+    rounds: list[dict[str, Any]] = []
     implementer: dict[str, Any] = {}
     auditor: dict[str, Any] = {}
     approval_required: bool = False
@@ -375,6 +377,12 @@ def flow_v2_enabled(env: dict[str, str] | None = None) -> bool:
     """061: v2 is the default; `SWARM_FLOW_V2=0` runs the v1 rollback path."""
     source = os.environ if env is None else env
     return str(source.get("SWARM_FLOW_V2", "1")).strip().lower() not in _OFF_VALUES
+
+
+def guard_landing_pass(env: dict[str, str] | None = None) -> bool:
+    """067 AC-2: one senior landing pass after a v1 round with an empty delta."""
+    source = os.environ if env is None else env
+    return str(source.get("SWARM_LANDING_PASS", "1")).strip().lower() not in _OFF_VALUES
 
 
 def flow_version(env: dict[str, str] | None = None) -> str:
@@ -1401,6 +1409,9 @@ class SwarmFlow(Flow[SwarmState]):
         self._base_sha = _base.strip() if _rc == 0 else ""
         self.run_dir = _runs_dir() / _unique_run_id()
         self.run_dir.mkdir(parents=True, exist_ok=True)
+        from swarm import tool_log
+
+        tool_log.configure(self.run_dir)
         # ADR-012 option C: the run journal is the durable record (steps,
         # leases, effect keys); run.json remains the operator view.
         self._journal = journal.Journal(self.run_dir / "journal.db")
@@ -3476,6 +3487,9 @@ class SwarmFlow(Flow[SwarmState]):
                         )
                         raise _WallBudget(self.state.wall_budget_note)
                     try:
+                        from swarm import tool_log
+
+                        tool_log.set_agent(role or "crew")
                         finished, out = bounded.run_bounded(
                             lambda c=crew: c.kickoff(), remaining, name=role or "crew"
                         )
@@ -3719,6 +3733,9 @@ class SwarmFlow(Flow[SwarmState]):
             # 021 T4: tests-first, once per task, before the implementation.
             self._tests_first_phase(task, _kickoff)
             while True:
+                from swarm import tool_log
+
+                tool_log.start_round()
                 self.state.dev_attempts += 1
                 self._write_progress(plan_hash, steps, len(step_outs), step_outs)
                 for i, step in enumerate(steps, 1):
@@ -3806,6 +3823,54 @@ class SwarmFlow(Flow[SwarmState]):
 
                 if _guards.enabled():
                     delta_now = self._in_scope_paths(run_delta(self._baseline))
+                    from swarm.crew import build_senior_crew
+
+                    self.state.rounds.append(
+                        {
+                            "flow": "v1",
+                            "round": self.state.dev_attempts,
+                            "role": "coder",
+                            **tool_log.counts(),
+                            "changed": len(delta_now),
+                        }
+                    )
+                    # 067 AC-2: a v1 round that wrote nothing gets one senior
+                    # landing pass with the guard's feedback before it stops.
+                    if (
+                        not delta_now
+                        and not self.state.senior_used
+                        and guard_landing_pass()
+                    ):
+                        self.state.senior_used = True
+                        self.state.senior_rounds += 1
+                        tool_log.start_round()
+                        try:
+                            _, landing = _kickoff(
+                                lambda delta_now=delta_now: build_senior_crew(
+                                    self._spec_dir,
+                                    task,
+                                    self._v2_delta_feedback(
+                                        _guards.delta_record(
+                                            task.brief, delta_now, REPO_ROOT
+                                        )
+                                    ),
+                                ),
+                                role="senior:landing",
+                                step="landing",
+                            )
+                            self.state.result = f"senior landing pass: {landing}"[:2000]
+                        except SystemExit as exc:
+                            self.state.result = f"senior landing pass failed: {exc}"[:2000]
+                        delta_now = self._in_scope_paths(run_delta(self._baseline))
+                        self.state.rounds.append(
+                            {
+                                "flow": "v1",
+                                "round": self.state.dev_attempts,
+                                "role": "senior:landing",
+                                **tool_log.counts(),
+                                "changed": len(delta_now),
+                            }
+                        )
                     # A replay supplies the corpus's recorded delta: a historical
                     # brief can name a file that did not exist at that base
                     # (007-T2, 2026-11-16).
@@ -4357,6 +4422,9 @@ class SwarmFlow(Flow[SwarmState]):
         last_sig = self._delta_signature()
 
         for round_no in range(1, rounds + 1):
+            from swarm import tool_log
+
+            tool_log.start_round()
             escalated = round_no > 1
             implementer["rounds"] = round_no
             if escalated:
@@ -4405,6 +4473,15 @@ class SwarmFlow(Flow[SwarmState]):
                 continue
             self.state.dev_attempts = round_no
             changed = self._in_scope_paths(run_delta(self._baseline))
+            self.state.rounds.append(
+                {
+                    "flow": "v2",
+                    "round": round_no,
+                    "role": role,
+                    **tool_log.counts(),
+                    "changed": len(changed),
+                }
+            )
             if _guards.enabled():
                 record = delta_record(task.brief, changed, REPO_ROOT)
                 self.state.delta_guard = record

@@ -181,6 +181,8 @@ def test_one_implementer_and_one_auditor_can_pass(monkeypatch):
     assert fake.state.flow_version == "v2"
     assert fake.state.review_verdict == "pass"
     assert fake.state.implementer["rounds"] == 1
+    assert fake.state.rounds and fake.state.rounds[0]["round"] == 1
+    assert fake.state.rounds[0]["changed"] == 1
     assert fake.state.auditor["verdicts"] == ["pass"]
     assert fake.state.auditor["blocked"] is False
     # The implementer is the whole-task builder with no gate tool.
