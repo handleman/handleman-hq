@@ -78,6 +78,8 @@ class SwarmState(BaseModel):
     resume_note: str = ""
     # 067 AC-4: a crew that exceeded its own cap, distinct from the task wall.
     phase_timeout: dict[str, Any] = {}
+    # 067 AC-5: a PASS whose named oracle did not run.
+    review_unsupported: str = ""
     implementer: dict[str, Any] = {}
     auditor: dict[str, Any] = {}
     approval_required: bool = False
@@ -4368,13 +4370,25 @@ class SwarmFlow(Flow[SwarmState]):
     def _v2_audit_context(
         self, task: Any, changed: list[str], transcript: str
     ) -> str:
-        """Gate evidence first, then the same bounded scenario context v1's verifier read."""
+        """Gate evidence, the acceptance oracle, then the scenario context."""
+        from swarm import oracle
+        from swarm.spec_loader import resolve_spec_dir
         from swarm.verify import render_context, scenario_context
 
         context = scenario_context(REPO_ROOT, self._spec_dir, task, changed)
+        oracle_block = ""
+        spec_path = resolve_spec_dir(REPO_ROOT, self._spec_dir)
+        if spec_path is not None:
+            oracle_block = (
+                "\n\n"
+                + oracle.render(
+                    spec_path, list(getattr(task, "ac_refs", ()) or ()), task.brief
+                )
+            )
         return (
             "GATE EVIDENCE (recorded by the harness at this delta):\n"
             + (transcript or "(no gate output)")[-12000:]
+            + oracle_block
             + "\n\nSCENARIO CONTEXT (delta files, referenced ACs, connections):\n"
             + render_context(context)
         )
@@ -4448,7 +4462,32 @@ class SwarmFlow(Flow[SwarmState]):
         self.state.review_verdict = verdict if verdict != "unknown" else "blocked"
         self.state.review_text = audit_out
         self.state.result = audit_out[:8000]
+        if verdict == "pass":
+            reason = self._oracle_unsupported(task, changed, transcript)
+            if reason:
+                self.state.review_unsupported = reason
+                auditor["unsupported"] = reason
+                self.state.review_verdict = "blocked"
+                self.state.review_note = reason
+                self.state.result = f"review_unsupported: {reason}"[:4000]
         return self.state.result
+
+    def _oracle_unsupported(
+        self, task: Any, changed: list[str], transcript: str
+    ) -> str:
+        from swarm import oracle
+        from swarm.spec_loader import resolve_spec_dir
+
+        spec_path = resolve_spec_dir(REPO_ROOT, self._spec_dir)
+        if spec_path is None:
+            return ""
+        return oracle.unsupported_reason(
+            task.brief,
+            spec_path,
+            list(getattr(task, "ac_refs", ()) or ()),
+            changed,
+            transcript,
+        )
 
     def _run_crew_v2(self, task: Any) -> str:
         """061: whole-task implementer → deterministic gates → one auditor.
@@ -4607,6 +4646,23 @@ class SwarmFlow(Flow[SwarmState]):
                 self.state.review_text = audit_out
                 self.state.result = audit_out[:8000]
                 if verdict == "pass":
+                    reason = self._oracle_unsupported(task, changed, transcript)
+                    if reason:
+                        self.state.review_unsupported = reason
+                        auditor["unsupported"] = reason
+                        auditor["blocked"] = True
+                        self.state.review_verdict = "blocked"
+                        self.state.review_note = reason
+                        feedback = (
+                            (feedback + "\n\n" if feedback else "")
+                            + "The auditor PASS is unsupported. "
+                            + reason
+                            + ". Run the named oracle, or change the task's AC oracle."
+                        )
+                        if round_no >= rounds:
+                            self.state.result = reason[:4000]
+                            break
+                        continue
                     implementer["passed"] = True
                     break
                 auditor["blocked"] = True
@@ -5102,6 +5158,7 @@ class SwarmFlow(Flow[SwarmState]):
             "resume_ready": self.state.resume_ready,
             "resume_note": self.state.resume_note,
             "phase_timeout": self.state.phase_timeout,
+            "review_unsupported": self.state.review_unsupported,
             "host_suspended": suspended,
             "drivers": self.state.drivers,
             "visual": self.state.visual,

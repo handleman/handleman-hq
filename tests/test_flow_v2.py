@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -138,6 +139,13 @@ class _Flow:
 
     def _v2_delta_feedback(self, record):
         return flow.SwarmFlow._v2_delta_feedback(self, record)
+
+    def _oracle_unsupported(self, task, changed, transcript):
+        from swarm import oracle
+
+        return oracle.unsupported_reason(
+            task.brief, Path("."), list(task.ac_refs), changed, transcript
+        )
 
     def _record_gate_selection(self, *args):
         self.gate_selections.append(args)
@@ -335,3 +343,25 @@ def test_verify_only_skips_the_implementer(monkeypatch):
     assert fake.state.auditor["rounds"] == 1
     assert fake.state.review_verdict == "pass"
     assert fake.state.changed_files == ["app/x.py"]
+
+
+def test_an_unsupported_auditor_pass_is_not_green(monkeypatch):
+    from swarm import oracle
+
+    monkeypatch.setenv("SWARM_V2_MAX_ROUNDS", "1")
+    monkeypatch.setattr(
+        oracle,
+        "unsupported_reason",
+        lambda *args, **kwargs: "named oracle not executed: tests/test_x.py",
+    )
+    log = {"roles": [], "crews": []}
+    fake = _Flow(
+        gates=[{"pytest -q": 0}],
+        outputs=["implemented", "VERDICT: PASS"],
+        log=log,
+    )
+    _run(fake, monkeypatch)
+
+    assert fake.state.review_verdict == "blocked"
+    assert "tests/test_x.py" in fake.state.review_unsupported
+    assert fake.state.review_note.startswith("named oracle not executed")

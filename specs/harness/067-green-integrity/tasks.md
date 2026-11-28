@@ -26,7 +26,7 @@
   for tool roles; error on a missing price row. Tests for the timeout matrix,
   probes and price errors.
 
-- [ ] T5 (AC-5): **Auditor oracle.** Feed the acceptance oracle (check/
+- [x] T5 (AC-5): **Auditor oracle.** Feed the acceptance oracle (check/
   `covered_by`/e2e/visual/live) and its recorded result into the auditor context.
   A PASS whose oracle is missing/not executed is `review_unsupported`, never
   green. Tests in `tests/test_acceptance.py` with a green-gate/no-oracle task
