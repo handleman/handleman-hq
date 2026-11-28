@@ -45,13 +45,14 @@ how fast the rest of the suite ran is not a gate. This spec makes it one.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `make test-core` produces the **same** pass/fail set in two independently
+- [x] AC-1: `make test-core` produces the **same** pass/fail set in two independently
       created venvs from the same commit, with no `PATH` additions and no ambient
-      `SWARM_*` variables.
-- [ ] AC-2: No test depends on a binary that is not guaranteed present. Either the
+      `SWARM_*` variables. Measured 2026-11-28: `988 passed, 6 skipped` in ~25 s in
+      both `.venv` and the app's `harness/.venv`, from the same shell, no `PATH` edits.
+- [x] AC-2: No test depends on a binary that is not guaranteed present. Either the
       dependency is satisfied through the venv, or the test skips with a named reason —
       never a silent pass/fail flip.
-- [ ] AC-3: No test runs the suite under a wall-clock guard. The shell-guard
+- [x] AC-3: No test runs the suite under a wall-clock guard. The shell-guard
       behaviour is asserted on the allowlist decision, not on real nested-pytest timing.
 - [ ] AC-4: The suite is hermetic w.r.t. configuration: it cannot read a `.env` or
       model vars from outside the repo under test, and a test asserts that invariant.

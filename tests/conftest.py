@@ -5,6 +5,8 @@ that build CrewAI LLM objects do not depend on a developer machine's keys.
 """
 
 import os
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -27,6 +29,21 @@ def _default_swarm_env(monkeypatch):
     for key, value in {**_MODEL_DEFAULTS, **_KEY_DEFAULTS}.items():
         if not os.environ.get(key):
             monkeypatch.setenv(key, value)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _venv_tools_on_path():
+    """066 AC-2: a tool a test shells out to comes from this venv, not ambient PATH.
+
+    `ruff` is declared in the `dev` extra, so it is guaranteed here. The suite used to
+    pass only because the interpreter it happened to run under had `ruff` on PATH; from a
+    clean venv `test_shell_allows_extended_readonly` failed on a missing binary.
+    """
+    bin_dir = str(Path(sys.executable).resolve().parent)
+    previous = os.environ.get("PATH", "")
+    os.environ["PATH"] = f"{bin_dir}{os.pathsep}{previous}" if previous else bin_dir
+    yield
+    os.environ["PATH"] = previous
 
 
 _SPEC_MD = """# 020 harness efficiency

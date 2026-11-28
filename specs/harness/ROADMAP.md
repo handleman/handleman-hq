@@ -152,15 +152,23 @@ pass stays advisory; a stale cache is a typed stop.
   checking anything. T5 closed by creating the `.venv` the contract always declared
   (3.12; 3.13 can't build `lancedb` here) — bare `make factory-audit` now passes.
   **Open:** T6 (path-literal grep guard), T7 (release + app pin) — **held behind 066**.
-- [ ] **The factory suite is not hermetic** — spec
+- `[~]` **The factory suite is not hermetic** — spec
   [`066-hermetic-factory-suite/`](066-hermetic-factory-suite/). Same commit, same
   dependency versions (litellm 1.105.3 / crewai 1.15.45 / pytest 9.2.0), two venvs:
-  `tests/test_timeouts.py` gives 4 passed in the app's `harness/.venv` and 1 failed in the
-  factory's `.venv`, and the core suite runs 23 s vs 157 s. One test spawns a nested
-  `pytest -q` under a 120 s guard (a throughput benchmark posing as an assertion); another
-  shells out to `ruff` and so depends on ambient `PATH`. Until this is fixed, no release
-  count from this repo is trustworthy — every green since v0.2.x came from an ad-hoc
-  interpreter elsewhere (`/tmp/hq-src*`).
+  `tests/test_timeouts.py` gave 4 passed in the app's `harness/.venv` and 1 failed in the
+  factory's `.venv`, and the core suite ran 23 s vs 157 s. **Cause found and fixed
+  (T1–T3)**: three separate environment leaks, none of them a code bug —
+  (1) `test_qa_shell_can_run_gates` ran the *whole suite* through `pytest -q` inside the
+  guard's 120 s clock and **skipped whenever `.venv` was absent**, which was this repo's
+  entire history until 065 created one; (2) `test_shell_allows_extended_readonly`
+  shell-called `ruff`, so it needed the ambient `PATH`; (3) `test_timeouts` pinned the
+  coder model but not senior's, and the `ollama/` branch of `llms._build` ignores a caller
+  timeout in favour of `SWARM_OLLAMA_TIMEOUT_SECONDS` (1800) — the assertion only held
+  because the app repo's `.env` leaked `180` into the session. Now: **988 passed,
+  6 skipped, ~25 s, identical in both venvs**; `ruff` clean.
+  **Open:** T4 (seal ambient `SWARM_*` — conftest currently *prefers* inherited values via
+  `if not os.environ.get(key)`), T5 (`make setup`), T6 (repo-anchored `stop.sh`),
+  T7 (CI from a bare clone), T8 (release only after that).
 - [ ] **`stop.sh` kills by machine-wide pattern** — `pkill -f "swarm\.flow"` matches any
   target repo's pilot, so `make stop` in one checkout can stop another's run. Folded into
   066 AC-6 (repo-anchored pid + pattern).

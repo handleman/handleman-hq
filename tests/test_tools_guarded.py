@@ -1,3 +1,5 @@
+import sys
+
 from swarm.tools_guarded import (
     ALLOWED_COMMANDS,
     EditTool,
@@ -113,14 +115,21 @@ def test_gate_classifier_scope():
     assert not is_gate_command([])
 
 
-def test_qa_shell_can_run_gates():
-    import pytest
+def test_qa_shell_can_run_gates(monkeypatch):
+    """066 AC-3: assert the guard's decision, not how fast the suite runs.
 
-    from swarm.paths import REPO_ROOT as _root
+    This body used to run `pytest -q` — the whole factory suite — inside the tool's
+    120 s wall clock, so it measured machine throughput (23 s: pass, 157 s: blocked) and
+    skipped whenever the repo had no `.venv`, which was its entire history until 065
+    created one and unskipped it.
+    """
+    gate = f"{sys.executable} --version"
+    monkeypatch.setenv("SWARM_GATE_COMMANDS", gate)
 
-    if not (_root / ".venv").exists():
-        pytest.skip("needs an installed venv (the factory CI creates one)")
-    assert ShellTool()._run("pytest -q").startswith("exit=")
+    assert ShellTool()._run(gate).startswith("exit=0")
+    # A role that may not run gates must still be refused for the same argv.
+    assert ShellTool(allow_gates=False)._run(gate).startswith("BLOCKED")
+    assert is_gate_command([sys.executable, "--version"])
 
 
 def test_format_is_allowed_for_the_coder():
