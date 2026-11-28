@@ -6,8 +6,8 @@ Operator-executed (cross-repo git surgery); each tick carries its reason per 059
 - [x] T2 (AC-2): merged into this repo on branch `harness-history` with `--allow-unrelated-histories`, proven in a scratch clone first; 38 entries land under `specs/archive/`, outside `specs_dir`.
 - [x] T3 (AC-3): build order folded into `specs/harness/ROADMAP.md` as § History 009–054; `specs/archive/ROADMAP.md` deleted; factory status won the three rows where the sources disagreed (042 T3/T4, 048 Phase 2–3, v0.4 items 8–10).
 - [x] T4 (AC-4): 038 T1–T6 and 048 T9b/T11/T13/T16 ticked with evidence notes in each `tasks.md`; 048 T1 and T14 left unchecked because they are not true.
-- [ ] T5 (AC-5): app repo — delete `specs/harness/`, rewrite `AGENTS.md`, `docs/reference.md`, `.specify/templates/spec-template.md`, `.opencode/agents/architect.md`, and empty `swarm.yaml: harness_specs`.
-- [ ] T6 (AC-6): app repo — add `harness/requirements.txt` (`handleman-hq==<version>`) and assert it in `make swarm-test`.
+- [x] T5 (AC-5): app repo — delete `specs/harness/`, rewrite `AGENTS.md`, `docs/reference.md`, `.specify/templates/spec-template.md`, `.opencode/agents/architect.md`, and empty `swarm.yaml: harness_specs`. **Done** `b5ccb6a` (155 files, −7299); `git ls-files specs/harness` = 0; every surviving mention of the path is a negation or an upstream link.
+- [x] T6 (AC-6): app repo — add `harness/requirements.txt` (`handleman-hq==0.8.2`) and assert it in `make swarm-test`. **Done** `b5ccb6a`; `make swarm-test` exits 0 printing "handleman-hq 0.8.2 matches pin 0.8.2", and the comparison fails on a seeded wrong pin.
 
 ## Verification gate
 

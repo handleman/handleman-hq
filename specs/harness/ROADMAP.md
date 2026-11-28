@@ -104,6 +104,13 @@ until they diverge. v0.4.0 released.
   `covered_by` e2e declaration is validated and reported; a coder that never
   lands the named file is diagnosable.
 
+## Done — history relocation (063)
+
+- `[x]` 063: the app repo's `specs/harness/` (37 specs + roadmap, 009–054) moved
+  here with its commits under [`../archive/`](../archive/); the build order is now a
+  § History section of this file. The app repo keeps no harness specs and pins the
+  package as data (`harness/requirements.txt`, asserted by `make swarm-test`).
+
 ## Now — design support (057)
 
 The operator is preparing a Figma design. The queue implements frames from a
@@ -124,6 +131,17 @@ pass stays advisory; a stale cache is a typed stop.
   OpenRouter fallback; decide whether v0.4 flips the default to strict.
 - `[x]` **Provider drift** — `make provider-audit` runs the no-key probe over every
   registry entry (38 providers; local ones are optional and never fatal).
+- `[ ]` **Correction guard reverts what it did not write** — found 2026-11-28 on the
+  app's `045 T7`: the run archived the *operator's* unrelated working-tree files
+  (`AGENTS.md`, `swarm.yaml`, `Makefile`, `.opencode/…`, `.specify/…`) into
+  `<run>/reverted/` and reset the index, undoing a staged `git rm`. `run-guards.md`
+  promises "reverts only that step's new paths"; the implementation keys off the
+  dirty tree, so an agent editing beside the queue loses work. Fix: scope the revert
+  to the delta's own path list, and refuse to revert paths outside task scope.
+- `[ ]` **`preflight` hardcodes a target path** — `src/swarm/preflight.py:729` uses
+  `REPO_ROOT / "swarm" / "db.sh"` instead of the contract's `db.script`, so a target
+  that declares `harness/db.sh` always prints `database: no swarm/db.sh`. That breaks
+  this repo's own rule #1 (target paths reach the core only through `swarm.yaml`).
 
 ## Dependencies
 
