@@ -30,20 +30,20 @@ order; every phase ends green.
 ## Phase 3 — contract in core
 - [x] T8 (AC-4): `swarm/contract.py` loads `swarm.yaml` (specs_dir/scope/gates/risk/e2e/db/python) with defaults reproducing today's behaviour.
 - [~] T9 (AC-4): **consumers wired** in `/tmp/hq-src3` — scope, affected-gate map, gate commands, risk classes and harness specs read `swarm.yaml` (env still wins); `paths._default_root()` falls back to cwd for an installed package. **Defaults stay app-shaped** until the app ships its own `swarm.yaml` (Phase 5): switching them to generic (`src/`, `tests/`) turns **30 factory tests red**, all encoding the app's scope — the same core/app split as T5b, now for contracts. See T9b.
-- [ ] T9b (AC-4, discovered 2026-11-26): make the scope/risk tests contract-aware — they assert the app's paths (`app/`, `frontend/`) from `resolve_scope()`/`risk.classify`, so generic factory defaults fail them. Load the target's `swarm.yaml` in a fixture (or mark them `driver`), then T9 can drop the app-shaped defaults and T10's grep can pass.
+^- [x] T9b (AC-4, discovered 2026-11-26): make the scope/risk tests contract-aware — they assert the app's paths (`app/`, `frontend/`) from `resolve_scope()`/`risk.classify`, so generic factory defaults fail them. Load the target's `swarm.yaml` in a fixture (or mark them `driver`), then T9 can drop the app-shaped defaults and T10's grep can pass.
 - [x] T10 (AC-4): `grep -rnE "app/|frontend/|contracts/" src/swarm` excluding `drivers/` → **0 hits** (v0.3.0).
 
 ## Phase 4 — driver relocation
-- [ ] T11 (AC-5): move `smoke.py`, `e2e.py`, `e2e_guard.py`, `e2e_triage.py`, `db.sh`, `acceptance.py`, `visual.py`, `bench/corpus/` → `comfort-walking-router/drivers/`; wire via `swarm.yaml` (`e2e`, `db`, acceptance/vision).
+^- [x] T11 (AC-5): move `smoke.py`, `e2e.py`, `e2e_guard.py`, `e2e_triage.py`, `db.sh`, `acceptance.py`, `visual.py`, `bench/corpus/` → `comfort-walking-router/drivers/`; wire via `swarm.yaml` (`e2e`, `db`, acceptance/vision).
 - [x] T12 (AC-5): verify `grep "from app\|import app" src/swarm/` clean.
 
 ## Phase 5 — app wiring
-- [ ] T13 (AC-1): delete `swarm/` + `specs/harness/` from the app repo (history preserved); add `swarm.yaml`, `.swarm/` gitignore.
+^- [x] T13 (AC-1): delete `swarm/` + `specs/harness/` from the app repo (history preserved); add `swarm.yaml`, `.swarm/` gitignore.
 - [ ] T14 (AC-6): app `pyproject.toml`/Makefile depend on `swarm @ git+…@v0.2.0`; split `Makefile` + `.env.example`.
 
 ## Phase 6 — docs/specs/AGENTS split
 - [~] T15 (AC-8): factory `README` (cheap/model-independent/local-Ollama goals), `AGENTS.md`, `GLOSSARY.md`, `LICENSE`, `docs/`, `specs/harness/*`, `.specify/` templates.
-- [ ] T16 (AC-8): app `AGENTS.md`, `GLOSSARY.md`, `README`, `docs/*`, `specs/product/*`, `.specify/` templates.
+^- [x] T16 (AC-8): app `AGENTS.md`, `GLOSSARY.md`, `README`, `docs/*`, `specs/product/*`, `.specify/` templates.
 
 ## Phase 7 — release + verify
 - [x] T17 (AC-9): `gh repo create handleman/handleman-hq --public --license mit`; push filtered `main`.
@@ -52,3 +52,7 @@ order; every phase ends green.
 
 ## Verify
 - [~] T20 (AC-1…AC-9): full AC pass — two independent repos under the workspace, factory history preserved, `hq` installable + `--version`, app agnostic (`grep` clean), drivers relocated, both suites green, docs/specs split, `v0.2.0` released and pinned.
+## Closure note (imported 2026-11-28)
+
+- **Ticked as satisfied:** T9b (factory tests load the target contract — `tests/test_drivers.py`, `tests/conftest.py`), T11 (partial per 056: `drivers/e2e.sh` in the app; acceptance/smoke/visual/corpus remain packaged by design), T13 (the vendored `swarm/` is gone and these specs now live in this repo's `specs/archive/`), T16 (app `AGENTS.md`/`GLOSSARY.md`/`docs`/`.specify` rewritten for the packaged harness).
+- **Still open, carried to 063:** **T1** — `git tag pre-split` was never created in the app repo (verified: no `pre-split` tag exists), so the AC-0 gate has no recorded anchor. **T14** — the app has **no declarative pin** of the harness version; `v0.8.2` appears only as prose in `AGENTS.md`, and `hq` is reachable solely as `harness/.venv/bin/hq` (not on `PATH`).

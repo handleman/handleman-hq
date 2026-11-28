@@ -46,12 +46,16 @@ Spec: [`056-driver-relocation/`](056-driver-relocation/). The target declares
 `drivers.{e2e,db}` (`drivers/e2e.sh` in the app); acceptance/smoke stay packaged
 until they diverge. v0.4.0 released.
 
-8. `[ ]` Move `smoke`, `corridor_check`, `db.sh`, the app-specific acceptance
+8. `[x]` Move `smoke`, `corridor_check`, `db.sh`, the app-specific acceptance
    parts into the **target repos** under `drivers/`; the core calls them through
-   `swarm.yaml` commands (`e2e`, `acceptance`, `smoke`, `db`).
-9. `[ ]` Keep the packaged defaults working for users who have no drivers
-   (the current `swarm.drivers` package stays as the fallback until v0.4 ships).
-10. `[ ]` Release **v0.4.0** with a migration note for the app.
+   `swarm.yaml` commands (`e2e`, `acceptance`, `smoke`, `db`). — **narrowed by
+   056**: the app ships `drivers/e2e.sh` + `harness/db.sh` and declares
+   `drivers.{e2e,db}`; `smoke`, `acceptance`, `visual` and the bench corpus stay
+   packaged until they diverge, which is the decision 056 recorded, not a gap.
+9. `[x]` Keep the packaged defaults working for users who have no drivers
+   (`swarm.drivers` is still the fallback — it is what `hq 0.8.2` ships).
+10. `[x]` Release **v0.4.0** with a migration note for the app. — tag `v0.4.0`
+    exists; the app's migration is recorded in its changelog (0.3.3 onward).
 
 ## Done — acceptance coverage (14/14 strict)
 
@@ -128,4 +132,34 @@ pass stays advisory; a stale cache is a typed stop.
                                               └─→ v0.4 drivers ─→ v0.4.0
 042 T3/T4 ─┐
 coverage  ─┴─→ 048 T20 full AC pass
+```
+
+## History — the order the factory was built (009–054)
+
+Imported 2026-11-28 from the app repo (`comfort-walking-router/specs/harness/`,
+closing 048 T13). The full specs live in [`../archive/`](../archive/). This is a
+**sequence record, not status** — every row below is superseded by the sections
+above, and the source roadmap's own note stands: *"tasks.md checkboxes are
+intentionally stale; the commit-trailer ledger is the source of truth."*
+
+1. `009` swarm harness → `012` dark factory → `013` phase 2 → `015` economics
+2. `016` conflict recovery · `017` coder self-check · `018` operator-readable runs
+3. `019` scenario verifier · `020` efficiency · `021` fix loop · `022` lean loop
+4. `023` parallel factory · `024` earned autonomy · `025` durable journal
+5. `026` run guards · `027` e2e self-heal · `030` operator runbooks
+6. `031` dashboard · `032` spec kind · `033` planner→coder chain · `034` spec folders
+7. `037` swarm npm install · `038` swarm injection (the `swarm.yaml` contract and
+   the split idea) · `041` restructure support
+8. `042` visual QA · `043` spec acceptance · `044` agent skills · `045` agent dedup
+9. `046` dark-factory resilience · `047` model-config consolidation
+10. `048` multi-repo split · `049` senior on verifier block
+11. `050` corridor reliability stand · `051` acceptance artifacts commit
+12. `052` layout geometry + controls · `053` swarm hardening · `054` signal integrity
+
+Dependency spine as it was worked:
+
+```
+047 ──────────────→ 048 Phase 2–3 (package) ─→ 048 Phase 7 (publish v0.2.1)
+048 T5b test split ─→ T7 factory green ─→ T8–T12 drivers ─→ 053 ─→ 054
+050 (independent)
 ```
