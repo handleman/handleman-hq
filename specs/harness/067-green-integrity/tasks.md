@@ -44,7 +44,7 @@
   typed stop with an archived diff. Tests in `tests/test_guards.py` for both,
   and an explicit operator archive command bypass.
 
-- [ ] T8 (AC-8): **Flake gate.** Add `hq verify-flake --changed` (two fresh-
+- [x] T8 (AC-8): **Flake gate.** Add `hq verify-flake --changed` (two fresh-
   process runs of changed tests); a differing result is `flaky_test`. Document
   scoped testids, deterministic clocks and no source-module imports in e2e;
   convert the savedStore recall and quota e2e failures into regression cases.

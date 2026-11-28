@@ -185,3 +185,28 @@ region, excludes the map, and fails `design_visual` below the threshold. A
 design table with no visual region is a strict config error. The 042 upload is
 the reason: tokens and rects were green while the Build route pill was unstyled.
 
+
+## Flake gate (067 AC-8)
+
+A single pass cannot distinguish a real green from a test that sometimes
+passes. The queue runs every **changed** test file twice in a fresh process
+before a green is committed (`SWARM_FLAKE_GATE=0` disables it); a differing exit
+code is `flaky_test` with `run.json.flaky_test`, not green. The same check runs
+by hand:
+
+```bash
+hq verify-flake --changed          # git delta -> each changed test twice
+hq verify-flake --run "pytest -q tests/test_flow.py"
+```
+
+Writing the test so it can pass twice matters more than the gate:
+
+- scope browser selectors with `data-testid`; a text/role selector can match
+  two nodes after a layout change (the quota e2e hit a duplicate);
+- freeze the clock for TTL/quota assertions and seed storage explicitly; do not
+  depend on wall time or a previous test's leftovers;
+- never import a source module into the `vite preview` bundle in an e2e spec;
+  drive the real UI or seed `localStorage`, not the module under test;
+- assert the stable fact (the timestamp advanced) rather than deep-equality on
+  an object that a correct change can extend (`savedStore` recall flaked on
+  `last_accessed_at`).

@@ -82,6 +82,8 @@ class SwarmState(BaseModel):
     review_unsupported: str = ""
     # 067 AC-7: a deletion burst/protected path, with the archived diff.
     mass_deletion: dict[str, Any] = {}
+    # 067 AC-8: changed tests disagreed across two fresh-process runs.
+    flaky_test: str = ""
     implementer: dict[str, Any] = {}
     auditor: dict[str, Any] = {}
     approval_required: bool = False
@@ -5089,6 +5091,19 @@ class SwarmFlow(Flow[SwarmState]):
         # 015 AC-2: re-verify QA evidence at save time. A file edited after QA's
         # last gate run (or a gate QA skipped) is never green.
         evidence_missing: list[str] = []
+        if status == "green" and os.getenv("SWARM_FLAKE_GATE", "1") != "0":
+            # 067 AC-8: a changed test that only sometimes passes is not green.
+            from swarm import flake as _flake
+
+            flaky = [r for r in _flake.check_changed(REPO_ROOT, changed) if r.flaky]
+            if flaky:
+                status = "needs_human"
+                self.state.flaky_test = ", ".join(r.path for r in flaky)
+                self.state.result = (
+                    "flaky_test: " + self.state.flaky_test
+                    + " — two fresh-process runs disagreed"
+                )[:4000]
+                print(self.state.result, flush=True)
         if status == "green" and os.getenv("SWARM_TRUST_QA_EVIDENCE", "1") != "0":
             gates_now, transcript_now, evidence_missing = self._gate_evidence(
                 changed, agents=getattr(self, "_evidence_agents", None)
@@ -5194,6 +5209,7 @@ class SwarmFlow(Flow[SwarmState]):
             "phase_timeout": self.state.phase_timeout,
             "review_unsupported": self.state.review_unsupported,
             "mass_deletion": self.state.mass_deletion,
+            "flaky_test": self.state.flaky_test,
             "host_suspended": suspended,
             "drivers": self.state.drivers,
             "visual": self.state.visual,

@@ -77,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, text in (
         ("preflight", "validate models/keys/venvs"),
         ("accept", "spec acceptance + live release gate (067)"),
+        ("verify-flake", "run changed tests twice and report flaky_test (067)"),
         ("spec-check", "spec readiness: every AC/task names its oracle (067)"),
         ("report", "the ledger dashboard"),
         ("bench", "the replay benchmark"),
@@ -115,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
             return subprocess.call([sys.executable, "-m", "swarm.flow", "--help"])
         target = Path.cwd()
         return _forward("swarm.flow", argv[1:], target=target)
+    if argv[:1] == ["verify-flake"]:
+        return _forward("swarm.flake", argv[1:], target=Path.cwd())
 
     args = parser.parse_args(argv)
     if args.version or not args.command:
