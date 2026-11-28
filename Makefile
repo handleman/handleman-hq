@@ -25,6 +25,15 @@ py-check:
 test: py-check ## Core + driver unit tests (driver tests skip without an app tree)
 	$(PY) -m pytest tests/ -q
 
+setup: ## 066: build the venv this repo's contract already declares, then prove the gate
+	@command -v uv >/dev/null 2>&1 || { echo "setup needs uv (see docs/setup.md Prereqs)"; exit 2; }
+	@[ -d .venv ] || uv venv --python 3.12 .venv
+	@VIRTUAL_ENV=.venv uv pip install -p .venv/bin/python -e ".[dev]" >/dev/null
+	@echo "installed .venv as $$(.venv/bin/python -V)"
+	@test -f .env || { echo "no .env here — the factory needs its own to run its queue:"; \
+		echo "  cp .env.example .env      (a consumer repo keeps .env beside its own swarm.yaml)"; }
+	@echo "--- gate ---"; $(MAKE) -s test-core; $(MAKE) -s factory-audit
+
 test-core: py-check ## Core tests only (no app/driver tree required)
 	$(PY) -m pytest tests/ -q -m "not driver"
 

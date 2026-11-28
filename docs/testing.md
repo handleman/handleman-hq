@@ -4,8 +4,13 @@
 
 ## Unit tests (no LLM, no network)
 ```bash
+make setup                     # .venv (3.12) + editable .[dev] install + the gate
 PATH="<venv>/bin:$PATH" make test-core PY=<venv>/bin/python
 ```
+
+`make setup` is the bootstrap 066 asked for: the repo's contract declares
+`python: venv: .venv`, yet for the whole life of this repo neither the venv nor `.env`
+existed, so none of the commands below had ever been run here.
 
 `make` resolves the interpreter itself (065 AC-4): an explicit `PY=…`, else a local
 `.venv/bin/python`, else a `python3.13`/`python3.12` on `PATH`. Bare `python` is never
