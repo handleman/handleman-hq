@@ -32,7 +32,7 @@
   green. Tests in `tests/test_acceptance.py` with a green-gate/no-oracle task
   and a named-oracle pass.
 
-- [ ] T6 (AC-6): **Live/visual release checks.** Make the queue’s per-task
+- [x] T6 (AC-6): **Live/visual release checks.** Make the queue’s per-task
   acceptance strict; design specs require a `[[visual]]` region (062). A
   `live.toml` spec must have a live report in the release gate; add
   `hq accept --live`/`make` wiring and fail a declared-but-unreported check.

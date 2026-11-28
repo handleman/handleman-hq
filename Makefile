@@ -43,6 +43,9 @@ swarm-health: py-check ## App tests + the e2e suite; non-zero when the stand is 
 swarm-accept: py-check ## Spec acceptance pass (ARGS="--no-queue --selftest")
 	$(PY) -m swarm.drivers.acceptance $(ARGS)
 
+swarm-accept-live: py-check ## Release gate: declared live checks must have PASS reports
+	$(PY) -m swarm.drivers.acceptance --live $(ARGS)
+
 provider-audit: py-check ## Key-free reachability probe for every provider in the registry
 	$(PY) -m swarm.provider_audit $(ARGS)
 

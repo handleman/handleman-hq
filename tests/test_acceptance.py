@@ -755,3 +755,39 @@ def test_a_low_similarity_visual_region_fails_the_spec(tmp_path, monkeypatch):
     )
     report = (spec_dir / "acceptance.md").read_text()
     assert "design_visual" in report
+
+
+def test_live_release_gate_requires_a_pass_report(tmp_path):
+    from swarm.drivers.acceptance import live_report_problems
+
+    spec = tmp_path / "specs" / "product" / "008-live"
+    spec.mkdir(parents=True)
+    (spec / "live.toml").write_text(
+        '[target]\nkind = "remote"\n\n[[check]]\nac = "AC-1"\nkind = "exists"\n'
+    )
+
+    assert "acceptance-live.md is missing" in live_report_problems([spec])[0]
+
+    (spec / "acceptance-live.md").write_text(
+        "# 008 — Live acceptance\n\n| AC | Verdict | Evidence |\n| --- | --- | --- |\n"
+        "| AC-1 | PASS | live |\n"
+    )
+    assert live_report_problems([spec]) == []
+
+    (spec / "acceptance-live.md").write_text(
+        "# 008 — Live acceptance\n\n| AC | Verdict | Evidence |\n| --- | --- | --- |\n"
+        "| AC-1 | SKIPPED | no URL |\n"
+    )
+    assert "no PASS row" in live_report_problems([spec])[0]
+
+
+def test_strict_makes_a_missing_visual_config_fatal(monkeypatch):
+    from swarm.drivers.acceptance import STRICT_ENV, SpecReport
+
+    report = SpecReport(spec="041", title="", criteria=[], checks=[])
+    report.config_errors.append("design 041: no [[visual]] check (062 AC-2)")
+
+    monkeypatch.delenv(STRICT_ENV, raising=False)
+    assert report.verdict == "UNVERIFIED"
+    monkeypatch.setenv(STRICT_ENV, "1")
+    assert report.verdict == "FAIL"

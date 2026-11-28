@@ -76,6 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("rest", nargs=argparse.REMAINDER)
     for name, text in (
         ("preflight", "validate models/keys/venvs"),
+        ("accept", "spec acceptance + live release gate (067)"),
         ("spec-check", "spec readiness: every AC/task names its oracle (067)"),
         ("report", "the ledger dashboard"),
         ("bench", "the replay benchmark"),
@@ -93,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
             child.add_argument("--strict", action="store_true")
             child.add_argument("--json", action="store_true")
             child.add_argument("--spec", default="")
+        if name == "accept":
+            child.add_argument("--live", action="store_true")
+            child.add_argument("--strict", action="store_true")
         child.add_argument("rest", nargs=argparse.REMAINDER)
     init = sub.add_parser("init", help="write a starter swarm.yaml")
     init.add_argument("rest", nargs=argparse.REMAINDER)
@@ -124,6 +128,13 @@ def main(argv: list[str] | None = None) -> int:
         return _forward("swarm.flow", args.rest, target=target)
     if args.command == "preflight":
         return _forward("swarm.preflight", args.rest, target=target)
+    if args.command == "accept":
+        rest = list(args.rest)
+        if getattr(args, "live", False):
+            rest.insert(0, "--live")
+        if getattr(args, "strict", False):
+            rest.insert(0, "--strict")
+        return _forward("swarm.drivers.acceptance", rest, target=target)
     if args.command == "spec-check":
         rest = list(args.rest)
         if getattr(args, "strict", False):

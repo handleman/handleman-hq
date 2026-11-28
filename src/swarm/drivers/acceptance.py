@@ -350,6 +350,52 @@ def load_covered_by(spec_dir: Path) -> dict[str, str]:
     return out
 
 
+def live_report_problems(spec_dirs: list[Path]) -> list[str]:
+    """067 AC-6: a declared live spec needs a PASS report in the release gate."""
+    problems: list[str] = []
+    for spec_dir in spec_dirs:
+        live = spec_dir / "live.toml"
+        if not live.is_file():
+            continue
+        try:
+            import tomllib
+
+            data = tomllib.loads(live.read_text())
+        except (OSError, ValueError):
+            continue
+        checks = [raw for raw in data.get("check", []) or [] if isinstance(raw, dict)]
+        if not checks:
+            continue
+        report = spec_dir / "acceptance-live.md"
+        if not report.is_file():
+            problems.append(
+                f"live {spec_dir.name}: live.toml declares {len(checks)} check(s) "
+                "but acceptance-live.md is missing (run `make accept-live`)"
+            )
+            continue
+        text = report.read_text(errors="ignore")
+        passed = [
+            line
+            for line in text.splitlines()
+            if line.startswith("| AC-") and "| PASS |" in line
+        ]
+        failed = [
+            line
+            for line in text.splitlines()
+            if line.startswith("| AC-") and "| FAIL" in line
+        ]
+        if failed:
+            problems.append(
+                f"live {spec_dir.name}: acceptance-live.md has failing AC(s)"
+            )
+        elif not passed:
+            problems.append(
+                f"live {spec_dir.name}: acceptance-live.md has no PASS row "
+                "(a skipped live check is not a release pass)"
+            )
+    return problems
+
+
 def load_criteria(spec_dir: Path) -> list[Criterion]:
     try:
         text = (spec_dir / "spec.md").read_text()
@@ -1038,13 +1084,14 @@ def run(
     commit: bool | None = None,
     selftest: bool = False,
     strict: bool = False,
+    require_live: bool = False,
 ) -> AcceptanceRun:
     """Run the pass; never raises for a failing requirement (the verdict says it).
 
     067 AC-1/AC-6: the queue's per-task and supervisor passes are strict, so an
     AC with no oracle (config error) is a red, not a warning.
     """
-    if strict:
+    if strict or require_live:
         os.environ[STRICT_ENV] = "1"
     from swarm.spec_loader import resolve_spec_dir
 
@@ -1177,6 +1224,8 @@ def run(
                 report.config_errors.append(
                     f"design {spec_dir.name}: no [[visual]] check (062 AC-2)"
                 )
+        if require_live:
+            report.config_errors.extend(live_report_problems([spec_dir]))
         covered = (
             {check.ac for check in report.checks}
             | set(report.not_applicable)
@@ -1253,6 +1302,11 @@ def main(argv: list[str] | None = None) -> int:
         help="fail the pass when an AC has no check or not_applicable entry",
     )
     parser.add_argument("--base-url", default=None, help="use an already-running app")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="release gate: every declared live.toml needs a PASS acceptance-live.md (067)",
+    )
     args = parser.parse_args(argv)
     if os.getenv(DISABLE_ENV, "1") == "0":
         print("acceptance: disabled by SWARM_ACCEPT=0")
@@ -1268,6 +1322,7 @@ def main(argv: list[str] | None = None) -> int:
         base_url=args.base_url,
         selftest=args.selftest,
         strict=args.strict,
+        require_live=args.live,
     )
     return result.exit_code
 
