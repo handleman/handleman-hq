@@ -46,8 +46,11 @@ worse than no gate: it teaches people to trust a green they did not earn.
 - [x] AC-4: `make factory-audit` and every python-calling target resolve one
       interpreter variable that works in a non-login shell, and fail with a clear
       message when that interpreter cannot import `swarm`.
-- [ ] AC-5: `make factory-audit` passes from a bare `/bin/sh -c 'cd repo && make
-      factory-audit'` — i.e. proven without a login shell's PATH.
+- [x] AC-5: `make factory-audit` passes from a bare `/bin/sh -c 'cd repo && make
+      factory-audit'` — i.e. proven without a login shell's PATH. (Was blocked on a
+      missing `.venv`, which `swarm.yaml: python.venv` already declared; created on
+      3.12 — 3.13 fails to build because `lancedb` needs a Rust target this machine
+      lacks.)
 - [ ] AC-6: A grep test forbids the literals `app/`, `frontend/`, `swarm/`,
       `harness/` as paths in `src/swarm/` outside `swarm.drivers` fixtures, extending
       048 T10's core-agnostic check so this class of bug cannot return.

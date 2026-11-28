@@ -12,4 +12,5 @@ db:
   script: ""
 python:
   venv: .venv
+runs_dir: runs
 harness_specs: []

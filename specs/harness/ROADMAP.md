@@ -139,17 +139,31 @@ pass stays advisory; a stale cache is a typed stop.
   comment concedes the attribution ("an operator editing the tree during a run is
   attributed to the run"); `run-guards.md` describes it as reverting "only that step's
   new paths", which is not what happens. Fix: attribute by the run's own delta and its
-  start snapshot.
+  start snapshot. *(2026-11-28: now actually queueable — `run.sh`/`up.sh`/`dash.sh`/
+  `stop.sh` were still written for the vendored `swarm/` layout and `cd`'d to the repo's
+  **parent**, so the factory could not start a run at all. Rewritten for this repo, with
+  `runs_dir: runs` declared in `swarm.yaml`.)*
 - `[~]` **Preflight and `make factory-audit` bypass the contract** — spec
-  [`065-contract-paths-in-preflight/`](065-contract-paths-in-preflight/), AC-1..4 landed
-  in `16fd7af`. `preflight.py:727` used `REPO_ROOT / "swarm" / "db.sh"` instead of
-  `db.script`, so the app's `database:` line had read `no swarm/db.sh` ever since
-  packaging, though `harness/db.sh` exists and Postgres was up. `Makefile:5`
-  `PY ?= python` is 2.7 in a non-login shell, so the documented pre-push gate died
-  before checking anything. **Still open:** T5 (this checkout has no `.venv`, so bare
-  `make factory-audit` fails loudly rather than passing — pick a factory venv or make
-  `PY=` a documented requirement), T6 (the path-literal grep guard), T7 (release + app
-  pin bump — the app still runs the unfixed 0.8.2).
+  [`065-contract-paths-in-preflight/`](065-contract-paths-in-preflight/), AC-1..5 landed
+  in `16fd7af` + the `.venv`. `preflight.py:727` used `REPO_ROOT / "swarm" / "db.sh"`
+  instead of `db.script`, so the app's `database:` line had read `no swarm/db.sh` ever
+  since packaging, though `harness/db.sh` exists and Postgres was up. `Makefile:5`
+  `PY ?= python` is 2.7 in a non-login shell, so the documented pre-push gate died before
+  checking anything. T5 closed by creating the `.venv` the contract always declared
+  (3.12; 3.13 can't build `lancedb` here) — bare `make factory-audit` now passes.
+  **Open:** T6 (path-literal grep guard), T7 (release + app pin) — **held behind 066**.
+- [ ] **The factory suite is not hermetic** — spec
+  [`066-hermetic-factory-suite/`](066-hermetic-factory-suite/). Same commit, same
+  dependency versions (litellm 1.105.3 / crewai 1.15.45 / pytest 9.2.0), two venvs:
+  `tests/test_timeouts.py` gives 4 passed in the app's `harness/.venv` and 1 failed in the
+  factory's `.venv`, and the core suite runs 23 s vs 157 s. One test spawns a nested
+  `pytest -q` under a 120 s guard (a throughput benchmark posing as an assertion); another
+  shells out to `ruff` and so depends on ambient `PATH`. Until this is fixed, no release
+  count from this repo is trustworthy — every green since v0.2.x came from an ad-hoc
+  interpreter elsewhere (`/tmp/hq-src*`).
+- [ ] **`stop.sh` kills by machine-wide pattern** — `pkill -f "swarm\.flow"` matches any
+  target repo's pilot, so `make stop` in one checkout can stop another's run. Folded into
+  066 AC-6 (repo-anchored pid + pattern).
 
 ## Dependencies
 

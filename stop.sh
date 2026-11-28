@@ -1,8 +1,10 @@
 #!/bin/sh
-# Stop the currently running pilot (if any): ./swarm/stop.sh
+# Stop the currently running pilot (if any): ./stop.sh
 # Prefers the harness PID file; falls back to matching `python -m swarm.flow`.
-# Ollama and dashboards are untouched.
-PIDFILE=swarm/runs/swarm.pid
+# Ollama, Postgres and dashboards are untouched.
+cd "$(dirname "$0")" || exit 1
+PIDFILE=runs/swarm.pid
+
 if [ -f "$PIDFILE" ]; then
   PID="$(cat "$PIDFILE" 2>/dev/null)"
   if [ -n "$PID" ] && kill "$PID" 2>/dev/null; then
@@ -20,10 +22,12 @@ if [ -f "$PIDFILE" ]; then
     exit 0
   fi
 fi
+
 if ! pgrep -f "swarm\.flow" > /dev/null; then
   echo "no pilot running"
   exit 0
 fi
+
 pkill -f "swarm\.flow"
 sleep 3
 if pgrep -f "swarm\.flow" > /dev/null; then
