@@ -385,6 +385,13 @@ def check(
             )
         )
 
+    # 0b. Readiness (067 AC-1): a spec the queue cannot prove must not start.
+    from swarm import readiness as _readiness
+
+    for issue in _readiness.readiness_problems(REPO_ROOT):
+        if issue.severity == "error":
+            problems.append(Problem("readiness", issue.line()))
+
     # 1. Model ids present, free-guard, provider key present.
     for var in ROLE_VARS + OPTIONAL_ROLE_VARS:
         model = env.get(var, "").strip()

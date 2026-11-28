@@ -5059,6 +5059,7 @@ class SwarmFlow(Flow[SwarmState]):
                                 # 051: this hook only runs after a committed
                                 # green, so the artifacts can be committed too.
                                 commit=True,
+                                strict=True,
                             )
                             payload["acceptance"] = {
                                 "verdict": acceptance_result.verdict,

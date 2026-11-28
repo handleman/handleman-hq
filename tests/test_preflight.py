@@ -501,3 +501,35 @@ def test_database_note_without_a_configured_script(tmp_path):
     _write_contract(tmp_path, None)
 
     assert preflight.database_note() == "database: not configured (swarm.yaml db.script)"
+
+
+def test_readiness_errors_block_a_run(monkeypatch):
+    from swarm import readiness
+
+    monkeypatch.setattr(
+        readiness,
+        "readiness_problems",
+        lambda root, **_kw: [
+            readiness.Issue("005-saved-routes", "missing_oracle", "AC-1 has no oracle")
+        ],
+    )
+    problems = check(
+        _ok_env(), fetch=_tags("swarm-coder:latest", "swarm-qa:latest"), which=_which
+    )
+    assert any(problem.check == "readiness" and "AC-1" in problem.detail for problem in problems)
+
+
+def test_readiness_warnings_do_not_block_a_run(monkeypatch):
+    from swarm import readiness
+
+    monkeypatch.setattr(
+        readiness,
+        "readiness_problems",
+        lambda root, **_kw: [
+            readiness.Issue("055", "no_acs", "old spec", severity="warning")
+        ],
+    )
+    problems = check(
+        _ok_env(), fetch=_tags("swarm-coder:latest", "swarm-qa:latest"), which=_which
+    )
+    assert not any(problem.check == "readiness" for problem in problems)

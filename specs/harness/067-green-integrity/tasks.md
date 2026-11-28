@@ -1,6 +1,6 @@
 # 067 Green Integrity — Tasks
 
-- [ ] T1 (AC-1): **Readiness + per-AC oracle.** Add `swarm/readiness.py` and
+- [x] T1 (AC-1): **Readiness + per-AC oracle.** Add `swarm/readiness.py` and
   `hq spec-check`; a product spec must declare a check/`covered_by`/
   `not_applicable`/`live` entry for every AC, and every task brief must name its
   oracle. Run it in preflight/queue start. Make the per-task acceptance strict
@@ -29,7 +29,8 @@
 - [ ] T5 (AC-5): **Auditor oracle.** Feed the acceptance oracle (check/
   `covered_by`/e2e/visual/live) and its recorded result into the auditor context.
   A PASS whose oracle is missing/not executed is `review_unsupported`, never
-  green. Tests with a green-gate/no-oracle task and a named-oracle pass.
+  green. Tests in `tests/test_acceptance.py` with a green-gate/no-oracle task
+  and a named-oracle pass.
 
 - [ ] T6 (AC-6): **Live/visual release checks.** Make the queue’s per-task
   acceptance strict; design specs require a `[[visual]]` region (062). A
@@ -40,8 +41,8 @@
 - [ ] T7 (AC-7): **Path isolation + mass deletion.** Readiness rejects a
   `specs_dir` that is an archive or contains one; a run deleting more than
   `SWARM_MASS_DELETE_LIMIT` files (or any tracked archive/contract path) is a
-  typed stop with an archived diff. Tests for both, and an explicit operator
-  archive command bypass.
+  typed stop with an archived diff. Tests in `tests/test_guards.py` for both,
+  and an explicit operator archive command bypass.
 
 - [ ] T8 (AC-8): **Flake gate.** Add `hq verify-flake --changed` (two fresh-
   process runs of changed tests); a differing result is `flaky_test`. Document

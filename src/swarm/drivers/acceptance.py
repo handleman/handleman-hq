@@ -1037,8 +1037,15 @@ def run(
     vision_judge: Callable[[SpecReport], Mapping[str, Any]] | None = None,
     commit: bool | None = None,
     selftest: bool = False,
+    strict: bool = False,
 ) -> AcceptanceRun:
-    """Run the pass; never raises for a failing requirement (the verdict says it)."""
+    """Run the pass; never raises for a failing requirement (the verdict says it).
+
+    067 AC-1/AC-6: the queue's per-task and supervisor passes are strict, so an
+    AC with no oracle (config error) is a red, not a warning.
+    """
+    if strict:
+        os.environ[STRICT_ENV] = "1"
     from swarm.spec_loader import resolve_spec_dir
 
     root = Path(repo or REPO_ROOT)
@@ -1260,6 +1267,7 @@ def main(argv: list[str] | None = None) -> int:
         build=not args.no_build,
         base_url=args.base_url,
         selftest=args.selftest,
+        strict=args.strict,
     )
     return result.exit_code
 

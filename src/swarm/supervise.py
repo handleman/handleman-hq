@@ -243,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         from swarm.drivers.acceptance import run as run_acceptance
 
         def accept() -> int:
-            return run_acceptance(queue=True, build=True, log=print)
+            return run_acceptance(queue=True, build=True, log=print, strict=True)
     else:
         accept = None
     return supervise(

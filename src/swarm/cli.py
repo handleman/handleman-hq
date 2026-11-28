@@ -76,6 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("rest", nargs=argparse.REMAINDER)
     for name, text in (
         ("preflight", "validate models/keys/venvs"),
+        ("spec-check", "spec readiness: every AC/task names its oracle (067)"),
         ("report", "the ledger dashboard"),
         ("bench", "the replay benchmark"),
         ("figma", "Figma authorization and token status (057)"),
@@ -88,6 +89,10 @@ def main(argv: list[str] | None = None) -> int:
                 action="store_true",
                 help="exit 1 when a task was recorded by hand (release gate)",
             )
+        if name == "spec-check":
+            child.add_argument("--strict", action="store_true")
+            child.add_argument("--json", action="store_true")
+            child.add_argument("--spec", default="")
         child.add_argument("rest", nargs=argparse.REMAINDER)
     init = sub.add_parser("init", help="write a starter swarm.yaml")
     init.add_argument("rest", nargs=argparse.REMAINDER)
@@ -110,6 +115,15 @@ def main(argv: list[str] | None = None) -> int:
         return _forward("swarm.flow", args.rest, target=target)
     if args.command == "preflight":
         return _forward("swarm.preflight", args.rest, target=target)
+    if args.command == "spec-check":
+        rest = list(args.rest)
+        if getattr(args, "strict", False):
+            rest.insert(0, "--strict")
+        if getattr(args, "json", False):
+            rest.insert(0, "--json")
+        if getattr(args, "spec", ""):
+            rest += ["--spec", args.spec]
+        return _forward("swarm.readiness", rest, target=target)
     if args.command == "report":
         rest = list(args.rest)
         if getattr(args, "fail_on_manual", False):
