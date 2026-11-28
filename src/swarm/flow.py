@@ -76,6 +76,8 @@ class SwarmState(BaseModel):
     # 067 AC-3: a cap after a green, reviewed delta is resumable, not discarded.
     resume_ready: bool = False
     resume_note: str = ""
+    # 067 AC-4: a crew that exceeded its own cap, distinct from the task wall.
+    phase_timeout: dict[str, Any] = {}
     implementer: dict[str, Any] = {}
     auditor: dict[str, Any] = {}
     approval_required: bool = False
@@ -3469,7 +3471,7 @@ class SwarmFlow(Flow[SwarmState]):
                     # is min(SWARM_CREW_TIMEOUT_SECONDS, wall_remaining).
                     # 046 AC-3: profile aware — a local Ollama step may need
                     # minutes, a cloud call must not hang for them.
-                    crew_timeout = llms.crew_timeout_seconds()
+                    crew_timeout = llms.crew_timeout_seconds(role=role)
                     # 061: one implementer round owns the whole task and may
                     # need many tool calls; the v1 micro-step cap would cut a
                     # legitimate round in half. The task wall still bounds it.
@@ -3513,6 +3515,11 @@ class SwarmFlow(Flow[SwarmState]):
                         self.state.wall_budget_note = (
                             f"{role or 'crew'}: crew exceeded {int(remaining)}s (phase_timeout)"
                         )
+                        self.state.phase_timeout = {
+                            "role": role or "crew",
+                            "seconds": int(remaining),
+                            "kind": "crew",
+                        }
                         raise _WallBudget(self.state.wall_budget_note)
                 except (_BudgetExhausted, _WallBudget):
                     # A budget stop is terminal: retrying it cannot help, and
@@ -5094,6 +5101,7 @@ class SwarmFlow(Flow[SwarmState]):
             "budget_note": self.state.budget_note,
             "resume_ready": self.state.resume_ready,
             "resume_note": self.state.resume_note,
+            "phase_timeout": self.state.phase_timeout,
             "host_suspended": suspended,
             "drivers": self.state.drivers,
             "visual": self.state.visual,

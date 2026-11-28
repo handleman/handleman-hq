@@ -188,17 +188,18 @@ def _positive_seconds(raw: object) -> float:
     return value if value > 0 else 0.0
 
 
-def crew_timeout_seconds(env: Mapping[str, str] | None = None) -> float:
-    """Hard cap for one crew call (046 AC-3), resolved by the profile (047 AC-4).
+def crew_timeout_seconds(
+    env: Mapping[str, str] | None = None, *, role: str = ""
+) -> float:
+    """Hard cap for one crew call (046 AC-3, 067 AC-4).
 
-    One rule lives in `swarm.model_config.Profile.crew_timeout` so the dashboard,
-    preflight and the flow cannot drift: local profile →
-    `SWARM_LOCAL_CREW_TIMEOUT_SECONDS` (default 900 s), cloud →
-    `SWARM_CREW_TIMEOUT_SECONDS` (default 300 s).
+    Mechanical roles (coder, QA) use the short cap; reasoning roles
+    (implementer/escalation/auditor/senior/verifier/planner) use the long one.
+    Both are env-overridable and the flow still bounds them by the task wall.
     """
     from swarm import model_config
 
-    return model_config.resolve_models(env).crew_timeout()
+    return model_config.resolve_models(env).crew_timeout(role)
 
 
 def verifier_model(env: Mapping[str, str] | None = None) -> str:

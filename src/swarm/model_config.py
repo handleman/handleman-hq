@@ -102,8 +102,16 @@ FALLBACK_VARS: tuple[str, ...] = tuple(r.fallback_var for r in ROLES)
 # eat the task.
 CREW_TIMEOUT_ENV = "SWARM_CREW_TIMEOUT_SECONDS"
 LOCAL_CREW_TIMEOUT_ENV = "SWARM_LOCAL_CREW_TIMEOUT_SECONDS"
+MECHANICAL_TIMEOUT_ENV = "SWARM_MECHANICAL_CREW_TIMEOUT_SECONDS"
+REASONING_TIMEOUT_ENV = "SWARM_REASONING_CREW_TIMEOUT_SECONDS"
 CLOUD_CREW_TIMEOUT = 300.0
 LOCAL_CREW_TIMEOUT = 900.0
+REASONING_CREW_TIMEOUT = 900.0
+# 067 AC-4: a reasoning role gets the long cap; mechanical work (coder, QA)
+# stays short so a hung cheap call cannot eat the task.
+REASONING_ROLES = frozenset(
+    {"implementer", "escalation", "auditor", "senior", "verifier", "planner"}
+)
 
 
 @dataclass(frozen=True)
@@ -122,10 +130,14 @@ class Profile:
     # Resolved once from the same env snapshot as the models (047 AC-4).
     local: bool = False
     crew_timeout_seconds: float = CLOUD_CREW_TIMEOUT
+    mechanical_timeout_seconds: float = CLOUD_CREW_TIMEOUT
+    reasoning_timeout_seconds: float = REASONING_CREW_TIMEOUT
 
-    def crew_timeout(self) -> float:
-        """Hard cap for one crew call, by profile (046 AC-3)."""
-        return self.crew_timeout_seconds
+    def crew_timeout(self, role: str = "") -> float:
+        """Hard cap for one crew call, by role class (046 AC-3, 067 AC-4)."""
+        if role in REASONING_ROLES:
+            return self.reasoning_timeout_seconds
+        return self.mechanical_timeout_seconds
 
     def role(self, name: str) -> Model:
         return self.models.get(name, Model(role=name, model=""))
@@ -177,14 +189,24 @@ def resolve_models(env: Mapping[str, str] | None = None) -> Profile:
         for m in out.values()
     )
     if local:
-        timeout = _positive_seconds(source.get(LOCAL_CREW_TIMEOUT_ENV)) or LOCAL_CREW_TIMEOUT
+        mechanical = (
+            _positive_seconds(source.get(LOCAL_CREW_TIMEOUT_ENV)) or LOCAL_CREW_TIMEOUT
+        )
     else:
-        timeout = _positive_seconds(source.get(CREW_TIMEOUT_ENV)) or CLOUD_CREW_TIMEOUT
+        mechanical = _positive_seconds(source.get(CREW_TIMEOUT_ENV)) or CLOUD_CREW_TIMEOUT
+    mechanical = (
+        _positive_seconds(source.get(MECHANICAL_TIMEOUT_ENV)) or mechanical
+    )
+    reasoning = _positive_seconds(source.get(REASONING_TIMEOUT_ENV)) or max(
+        mechanical, REASONING_CREW_TIMEOUT
+    )
     return Profile(
         models=out,
         paid_allowed=str(source.get("SWARM_ALLOW_PAID", "0")).strip() == "1",
         local=local,
-        crew_timeout_seconds=timeout,
+        crew_timeout_seconds=mechanical,
+        mechanical_timeout_seconds=mechanical,
+        reasoning_timeout_seconds=reasoning,
     )
 
 
@@ -208,7 +230,7 @@ def main() -> int:
         )
     print(
         f"profile={'local' if profile.local else 'cloud'} "
-        f"crew_timeout={profile.crew_timeout():.0f}s paid_allowed={profile.paid_allowed}"
+        f"crew_timeout={profile.crew_timeout('coder'):.0f}s/{profile.crew_timeout('implementer'):.0f}s paid_allowed={profile.paid_allowed}"
     )
     return 0
 

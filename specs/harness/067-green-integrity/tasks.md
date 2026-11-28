@@ -19,7 +19,7 @@
   audit/acceptance without re-implementing. Non-green cap still isolates/discards
   the delta (059). Tests for both paths.
 
-- [ ] T4 (AC-4): **Model-aware timeouts/probes.** One timeout per role class
+- [x] T4 (AC-4): **Model-aware timeouts/probes.** One timeout per role class
   (mechanical 300 s; reasoning 900 s, env-overridable, wall-bounded); record
   `phase_timeout` separately. Add `preflight --probe-tools` (small tool call per
   tool role, image check per vision role, offline skip); reject VLM-only adapters

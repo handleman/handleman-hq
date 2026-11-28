@@ -722,6 +722,99 @@ def price_warnings(env: dict[str, str] | None = None) -> list[str]:
     return out
 
 
+def price_problems(env: dict[str, str] | None = None) -> list[Problem]:
+    """067 AC-4: a configured paid id without a price row is an error."""
+    return [Problem("price", warning) for warning in price_warnings(env)]
+
+
+def probe_tools(
+    env: dict[str, str] | None = None,
+    *,
+    offline: bool = False,
+    call: Callable[[str, str], Any] | None = None,
+) -> list[Problem]:
+    """067 AC-4: one tiny tool call per tool role and one image per vision role.
+
+    Opt-in (`--probe-tools`) because it spends a few tokens. `offline` skips it;
+    a failure is a Problem, never a crash. Tests inject `call(role, kind)`.
+    """
+    if offline:
+        return []
+    source = dict(os.environ if env is None else env)
+    roles = ("implementer", "auditor", "escalation", "visual", "accept")
+    problems: list[Problem] = []
+    for role in roles:
+        kind = "vision" if role in {"visual", "accept"} else "tool"
+        try:
+            if call is not None:
+                call(role, kind)
+                continue
+            _probe_one(role, kind, source)
+        except Exception as exc:  # noqa: BLE001 - a probe failure is the result
+            problems.append(
+                Problem(
+                    "probe-tools",
+                    f"{role} {kind} probe failed: {type(exc).__name__}: {str(exc)[:300]}",
+                )
+            )
+    return problems
+
+
+def _probe_one(role: str, kind: str, env: dict[str, str]) -> None:
+    from swarm import llms, model_config
+
+    profile = model_config.resolve_models(env)
+    if role in {"implementer", "auditor", "escalation"}:
+        model = profile.primary(role)
+        if not model:
+            return
+    elif role == "visual":
+        model = env.get("SWARM_VISUAL_MODEL", "").strip()
+        if not model:
+            return
+    else:
+        model = env.get("SWARM_ACCEPT_MODEL", "").strip()
+        if not model:
+            return
+    llm = llms._build(model, temperature=0, allow_paid=True, timeout=90)
+    if kind == "tool":
+        llm.call(
+            messages=[{"role": "user", "content": "Call ping with value ok."}],
+            tools=[
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "ping",
+                        "description": "Health probe.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"value": {"type": "string"}},
+                            "required": ["value"],
+                        },
+                    },
+                }
+            ],
+            tool_choice="auto",
+        )
+        return
+    # 1x1 transparent PNG; the model only has to accept the image part.
+    pixel = (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+        "YAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    )
+    llm.call(
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "Reply OK."},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{pixel}"}},
+                ],
+            }
+        ]
+    )
+
+
 def database_note() -> str:
     """One informational line about the local Postgres (never a failure).
 
@@ -764,6 +857,12 @@ def main() -> int:
         default=os.getenv("SWARM_PREFLIGHT_PROBE", "0") == "1",
         help="key-free reachability probe per used provider (no registration needed)",
     )
+    ap.add_argument(
+        "--probe-tools",
+        action="store_true",
+        default=os.getenv("SWARM_PREFLIGHT_PROBE_TOOLS", "0") == "1",
+        help="one tiny tool call per tool role and one image per vision role (067)",
+    )
     args = ap.parse_args()
 
     for var in ROLE_VARS + OPTIONAL_ROLE_VARS:
@@ -791,8 +890,9 @@ def main() -> int:
     problems += probe_roles(offline=args.offline)
     problems += check(offline=args.offline, probe=args.probe)
     problems += frontend_lock_problem()
-    for warning in price_warnings():
-        print(f"price: {warning}")
+    problems += price_problems()
+    if args.probe_tools:
+        problems += probe_tools(offline=args.offline)
     for p in problems:
         print(f"FAIL {p}")
     if problems:

@@ -533,3 +533,37 @@ def test_readiness_warnings_do_not_block_a_run(monkeypatch):
         _ok_env(), fetch=_tags("swarm-coder:latest", "swarm-qa:latest"), which=_which
     )
     assert not any(problem.check == "readiness" for problem in problems)
+
+
+def test_probe_tools_is_opt_in_and_skips_offline():
+    assert preflight.probe_tools(offline=True) == []
+    seen: list[tuple[str, str]] = []
+    assert preflight.probe_tools(call=lambda role, kind: seen.append((role, kind))) == []
+    assert seen == [
+        ("implementer", "tool"),
+        ("auditor", "tool"),
+        ("escalation", "tool"),
+        ("visual", "vision"),
+        ("accept", "vision"),
+    ]
+
+
+def test_probe_tools_reports_a_failing_role():
+    def call(role, kind):
+        if role == "implementer":
+            raise RuntimeError("tool schema rejected")
+
+    problems = preflight.probe_tools(call=call)
+    assert len(problems) == 1
+    assert problems[0].check == "probe-tools"
+    assert "implementer" in problems[0].detail
+
+
+def test_a_paid_model_without_a_price_row_is_an_error(monkeypatch):
+    from swarm import usage
+
+    monkeypatch.setattr(usage, "_rate", lambda model: None)
+    problems = preflight.price_problems(
+        _ok_env(SWARM_CODER_MODEL="openai/some-unpriced-model")
+    )
+    assert any(problem.check == "price" and "SWARM_CODER_MODEL" in problem.detail for problem in problems)

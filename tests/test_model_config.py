@@ -159,10 +159,13 @@ def test_the_crew_timeout_follows_the_profile():
     )
     assert not cloud.local
     assert cloud.crew_timeout() == 300.0
+    assert cloud.crew_timeout("implementer") == 900.0
+    assert cloud.crew_timeout("coder") == 300.0
 
     local = model_config.resolve_models({"SWARM_CODER_MODEL": "ollama/swarm-coder:latest"})
     assert local.local
     assert local.crew_timeout() == 900.0
+    assert local.crew_timeout("implementer") == 900.0
 
 
 def test_each_profile_has_its_own_timeout_knob():
@@ -247,3 +250,16 @@ def test_preflight_flags_a_fallback_for_the_wrong_provider_key():
         p.check == "SWARM_PLANNER_FALLBACK_MODEL" and "OpenRouter" in p.detail
         for p in problems
     )
+
+def test_role_timeouts_are_env_overridable(monkeypatch):
+    from swarm.model_config import resolve_models
+
+    env = {
+        "SWARM_CODER_MODEL": "openrouter/x",
+        "SWARM_MECHANICAL_CREW_TIMEOUT_SECONDS": "240",
+        "SWARM_REASONING_CREW_TIMEOUT_SECONDS": "1200",
+    }
+    profile = resolve_models(env)
+    assert profile.crew_timeout("coder") == 240.0
+    assert profile.crew_timeout("implementer") == 1200.0
+    assert profile.crew_timeout("planner") == 1200.0
