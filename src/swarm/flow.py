@@ -80,6 +80,8 @@ class SwarmState(BaseModel):
     phase_timeout: dict[str, Any] = {}
     # 067 AC-5: a PASS whose named oracle did not run.
     review_unsupported: str = ""
+    # 067 AC-7: a deletion burst/protected path, with the archived diff.
+    mass_deletion: dict[str, Any] = {}
     implementer: dict[str, Any] = {}
     auditor: dict[str, Any] = {}
     approval_required: bool = False
@@ -3078,6 +3080,22 @@ class SwarmFlow(Flow[SwarmState]):
             print(f"reverted {reason}: {reverted}", flush=True)
         return reverted
 
+    def _archive_mass_deletion(self, paths: list[str]) -> Path:
+        """067 AC-7: archive the deletion diff, then restore tracked files."""
+        archive = self.run_dir / "mass_deletion"
+        archive.mkdir(parents=True, exist_ok=True)
+        patch = archive / "deleted.patch"
+        if paths:
+            _rc, diff = _git(["diff", "--binary", "--", *paths])
+            try:
+                patch.write_text(diff)
+            except OSError:
+                pass
+            for path in paths:
+                if _git(["ls-files", "--error-unmatch", path])[0] == 0:
+                    _git(["checkout", "--", path])
+        return patch
+
     def _revert_out_of_scope(self, changed: list[str]) -> list[str]:
         """015 AC-10 + 053 AC-3: undo writes outside the scope *and* the task."""
         if os.getenv("SWARM_REVERT_OUT_OF_SCOPE", "1") != "1":
@@ -5051,6 +5069,22 @@ class SwarmFlow(Flow[SwarmState]):
         if reverted:
             changed = [p for p in changed if p not in reverted]
             self.state.out_of_scope_reverted = reverted
+        from swarm import guards as _guards
+
+        deletion = _guards.mass_deletion(changed, REPO_ROOT, env=os.environ)
+        if deletion["trigger"]:
+            self.state.mass_deletion = deletion
+            archived = self._archive_mass_deletion(deletion["deleted"])
+            deletion["archived_diff"] = str(archived)
+            status = "needs_human"
+            self.state.result = (
+                "mass deletion guard: "
+                f"{len(deletion['deleted'])} deleted (limit {deletion['limit']}), "
+                f"protected={', '.join(deletion['protected']) or 'none'}; "
+                f"diff archived at {archived}"
+            )[:4000]
+            print(self.state.result, flush=True)
+            changed = run_delta(self._baseline)
         in_scope = in_scope_changes(changed, scope)
         # 015 AC-2: re-verify QA evidence at save time. A file edited after QA's
         # last gate run (or a gate QA skipped) is never green.
@@ -5159,6 +5193,7 @@ class SwarmFlow(Flow[SwarmState]):
             "resume_note": self.state.resume_note,
             "phase_timeout": self.state.phase_timeout,
             "review_unsupported": self.state.review_unsupported,
+            "mass_deletion": self.state.mass_deletion,
             "host_suspended": suspended,
             "drivers": self.state.drivers,
             "visual": self.state.visual,

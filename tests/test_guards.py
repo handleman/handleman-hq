@@ -268,3 +268,46 @@ def test_a_replay_can_supply_the_expected_delta(tmp_path):
         "Create `frontend/src/lib/newThing.ts`.", [], tmp_path
     )
     assert plain["reason"] == "no_delta"
+
+def test_mass_deletion_limit_and_protected_paths(tmp_path):
+    from swarm import guards
+
+    (tmp_path / "app").mkdir()
+    for index in range(12):
+        (tmp_path / f"app/file{index}.py").write_text("x")
+    deleted = [f"app/file{index}.py" for index in range(12)]
+    for path in deleted:
+        (tmp_path / path).unlink()
+
+    under = guards.mass_deletion(deleted[:10], tmp_path)
+    assert under["trigger"] is False
+
+    over = guards.mass_deletion(deleted, tmp_path)
+    assert over["trigger"] is True
+    assert over["reason"] == "mass_delete"
+    assert len(over["deleted"]) == 12
+
+
+def test_one_protected_delete_triggers_even_below_the_limit(tmp_path):
+    from swarm import guards
+
+    protected = tmp_path / "contracts" / "route.json"
+    protected.parent.mkdir(parents=True)
+    protected.write_text("{}")
+    protected.unlink()
+
+    result = guards.mass_deletion(["contracts/route.json"], tmp_path)
+    assert result["trigger"] is True
+    assert result["reason"] == "protected_path"
+
+
+def test_the_operator_can_allow_a_mass_deletion(tmp_path):
+    from swarm import guards
+
+    result = guards.mass_deletion(
+        ["specs/archive/old/spec.md"],
+        tmp_path,
+        allow=True,
+    )
+    assert result["trigger"] is False
+    assert result["allowed"] is True

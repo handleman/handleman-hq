@@ -42,6 +42,10 @@ CORRECTION_ENV = "SWARM_CORRECTION_GUARD"
 QUOTA_ENV = "SWARM_QUOTA_BREAKER"
 QUOTA_LIMIT_ENV = "SWARM_QUOTA_LIMIT"
 DEFAULT_QUOTA_LIMIT = 3
+MASS_DELETE_LIMIT_ENV = "SWARM_MASS_DELETE_LIMIT"
+ALLOW_MASS_DELETE_ENV = "SWARM_ALLOW_MASS_DELETE"
+DEFAULT_MASS_DELETE_LIMIT = 10
+PROTECTED_DELETE_PREFIXES = ("specs/archive/", "contracts/")
 
 VALID_VERDICTS = frozenset({"pass", "blocked"})
 
@@ -53,6 +57,55 @@ def _on(name: str, env: Mapping[str, str] | None = None) -> bool:
 
 def enabled(env: Mapping[str, str] | None = None) -> bool:
     return _on(DISABLE_ENV, env)
+
+
+def mass_delete_limit(env: Mapping[str, str] | None = None) -> int:
+    source: Mapping[str, str] = os.environ if env is None else env
+    try:
+        value = int(str(source.get(MASS_DELETE_LIMIT_ENV, DEFAULT_MASS_DELETE_LIMIT)))
+    except (TypeError, ValueError):
+        value = DEFAULT_MASS_DELETE_LIMIT
+    return max(1, value)
+
+
+def mass_deletion(
+    paths: Iterable[str],
+    repo_root: Path | str,
+    *,
+    limit: int | None = None,
+    allow: bool | None = None,
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """067 AC-7: flag a run that deletes too much, or any protected path.
+
+    `paths` is the run delta; a path that no longer exists on disk is a deletion.
+    An operator can bypass the guard with `SWARM_ALLOW_MASS_DELETE=1` (e.g. the
+    explicit archive command); the flow still archives the diff.
+    """
+    source: Mapping[str, str] = os.environ if env is None else env
+    if allow is None:
+        allow = str(source.get(ALLOW_MASS_DELETE_ENV, "0")).strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }
+    root = Path(repo_root)
+    deleted = sorted({p for p in paths if not (root / p).exists()})
+    protected = [
+        p for p in deleted if any(p.startswith(prefix) for prefix in PROTECTED_DELETE_PREFIXES)
+    ]
+    cap = mass_delete_limit(source) if limit is None else max(1, int(limit))
+    trigger = bool(deleted) and not allow and (len(deleted) > cap or bool(protected))
+    return {
+        "deleted": deleted,
+        "protected": protected,
+        "limit": cap,
+        "allowed": bool(allow),
+        "trigger": trigger,
+        "reason": (
+            "protected_path" if protected else ("mass_delete" if len(deleted) > cap else "")
+        ),
+    }
 
 
 # ---------------------------------------------------------------------------

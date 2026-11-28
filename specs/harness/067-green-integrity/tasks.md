@@ -38,7 +38,7 @@
   `hq accept --live`/`make` wiring and fail a declared-but-unreported check.
   Tests for a missing visual entry and a missing live report.
 
-- [ ] T7 (AC-7): **Path isolation + mass deletion.** Readiness rejects a
+- [x] T7 (AC-7): **Path isolation + mass deletion.** Readiness rejects a
   `specs_dir` that is an archive or contains one; a run deleting more than
   `SWARM_MASS_DELETE_LIMIT` files (or any tracked archive/contract path) is a
   typed stop with an archived diff. Tests in `tests/test_guards.py` for both,
