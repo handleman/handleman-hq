@@ -468,3 +468,36 @@ def test_a_vision_only_adapter_is_rejected_for_a_tool_role():
         p.check in {"SWARM_IMPLEMENTER_MODEL", "SWARM_AUDITOR_MODEL"}
         for p in problems
     )
+
+
+# --- 065 AC-1/AC-2/AC-3: the database line comes from the contract ----------
+
+
+def _write_contract(root: Path, script: str | None) -> None:
+    if script is None:
+        (root / "swarm.yaml").write_text("specs_dir: specs/product\n")
+    else:
+        (root / "swarm.yaml").write_text(f"db:\n  script: {script}\n")
+
+
+def test_database_note_reads_the_configured_script(tmp_path):
+    (tmp_path / "harness").mkdir()
+    script = tmp_path / "harness" / "db.sh"
+    script.write_text("#!/bin/sh\necho up\n")
+    script.chmod(0o755)
+    _write_contract(tmp_path, "harness/db.sh")
+
+    assert preflight.database_note() == "database: up"
+
+
+def test_database_note_names_the_configured_path_when_missing(tmp_path):
+    _write_contract(tmp_path, "harness/db.sh")
+
+    # The bug this closes printed a hardcoded `swarm/db.sh` whatever the contract said.
+    assert preflight.database_note() == "database: no harness/db.sh"
+
+
+def test_database_note_without_a_configured_script(tmp_path):
+    _write_contract(tmp_path, None)
+
+    assert preflight.database_note() == "database: not configured (swarm.yaml db.script)"

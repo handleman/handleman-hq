@@ -721,12 +721,22 @@ def database_note() -> str:
     005's saved-routes tests and the `preferences` e2e specs skip without a
     database; a preflight that says "down" saves the "why did these skip?"
     question. `make swarm-db-up` starts it.
+
+    065 AC-1/AC-2: the script is resolved from the contract (`db.script`). It used
+    to be the literal `swarm/db.sh`, so a target that ships `harness/db.sh` was
+    reported as having no db script at all — an informational line that had been
+    false since the harness was packaged.
     """
     import subprocess
 
-    script = REPO_ROOT / "swarm" / "db.sh"
+    from swarm import contract as _contract
+
+    configured = _contract.current(REPO_ROOT).db_script
+    if not configured:
+        return "database: not configured (swarm.yaml db.script)"
+    script = REPO_ROOT / configured
     if not script.is_file():
-        return "database: no swarm/db.sh"
+        return f"database: no {configured}"
     try:
         out = subprocess.run(
             [str(script), "status"], capture_output=True, text=True, timeout=30, check=False

@@ -4,8 +4,23 @@
 
 ## Unit tests (no LLM, no network)
 ```bash
-.venv/bin/python -m pytest tests -v
+PATH="<venv>/bin:$PATH" make test-core PY=<venv>/bin/python
 ```
+
+`make` resolves the interpreter itself (065 AC-4): an explicit `PY=…`, else a local
+`.venv/bin/python`, else a `python3.13`/`python3.12` on `PATH`. Bare `python` is never
+assumed — in a macOS non-login shell it resolves to 2.7, and `python3` here is 3.15,
+outside `requires-python = ">=3.12,<3.14"`. When the interpreter cannot import
+`swarm`, every python target stops at `py-check` and says so, instead of returning
+something that reads like a gate result.
+
+pytest imports **this working tree** (`pythonpath = ["src"]` in `pyproject.toml`), so a
+test can never silently verify an installed wheel of the package instead of the code
+being edited.
+
+The `ruff` prefix is required: `test_shell_allows_extended_readonly` shells out to
+`ruff check README.md` through the guarded `ShellTool`, and without `ruff` on `PATH`
+that assertion fails for environmental reasons, not because the guard is wrong.
 
 ## Browser e2e (`frontend/e2e`)
 ```bash

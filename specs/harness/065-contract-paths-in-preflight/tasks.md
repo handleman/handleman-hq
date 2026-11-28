@@ -1,9 +1,9 @@
 # 065 Contract Paths — Tasks
 
-- [ ] T1 (AC-1): `database_note()` resolves the script from `contract.load().db.script`; delete the `REPO_ROOT / "swarm" / "db.sh"` literal at `preflight.py:727`.
-- [ ] T2 (AC-2): Report the configured script's real status, and on a missing file print the configured path so the operator can see what was looked for.
-- [ ] T3 (AC-3): Unit tests for contract-declared-present and contract-declared-absent, with the app-shaped default unreachable.
-- [ ] T4 (AC-4): Point `Makefile:5` `PY` at an interpreter that exists in a non-login shell and have `factory-audit` fail loudly if it cannot import `swarm`.
-- [ ] T5 (AC-5): Prove it from `/bin/sh -c 'cd <repo> && make factory-audit'` and add that invocation to the docs so the gate is reproducible.
+- [x] T1 (AC-1): `database_note()` resolves the script from `contract.load().db.script`; delete the `REPO_ROOT / "swarm" / "db.sh"` literal at `preflight.py:727`. — done; the only remaining preflight mypy error (line 550) is pre-existing and identical on the stashed baseline.
+- [x] T2 (AC-2): Report the configured script's real status, and on a missing file print the configured path so the operator can see what was looked for. — plus a third case the AC missed: `db.script` defaults to `""`, which printed `database: no ` until `database: not configured (swarm.yaml db.script)` was added.
+- [x] T3 (AC-3): Unit tests for contract-declared-present and contract-declared-absent, with the app-shaped default unreachable. — `tests/test_preflight.py` gained 3 tests (present → `database: up`, absent → `database: no harness/db.sh`, unconfigured); core suite 986 passed / 7 skipped.
+- [x] T4 (AC-4): Point `Makefile:5` `PY` at an interpreter that exists in a non-login shell and have `factory-audit` fail loudly if it cannot import `swarm`. — `PY ?=` now prefers `.venv/bin/python` then a `python3.13`/`python3.12` in the `requires-python` band, and a shared `py-check` guard runs before every python target. Proven: bare `make test-core` / `make factory-audit` stop with `cannot import swarm` instead of a 2.7 traceback that reads like a gate failure.
+- [ ] T5 (AC-5): Prove it from `/bin/sh -c 'cd <repo> && make factory-audit'` and add that invocation to the docs so the gate is reproducible. — **half done**: the docs line is in `docs/testing.md`, but bare `make factory-audit` still *fails* here (loudly, with instructions) because this checkout has no `.venv` — the only interpreter that can import `swarm` is the app's `harness/.venv`. AC-5 as written needs a factory venv (or a documented `PY=` requirement); decide which before closing.
 - [ ] T6 (AC-6): Extend the 048 T10 core-agnostic grep test to forbid target path literals in `src/swarm/` outside `swarm.drivers` fixtures.
 - [ ] T7 (AC-1): Release the version and bump the app's `harness/requirements.txt` pin.

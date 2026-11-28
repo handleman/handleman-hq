@@ -38,6 +38,10 @@ packages = ["src/swarm"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# 065: import the working tree, not an installed copy of the package. Without this
+# a run of `make test` verifies whatever wheel is in site-packages, so the gate can
+# pass while the edited source is never imported.
+pythonpath = ["src"]
 markers = [
     "driver: needs the app tree (relocated to drivers/ in 048 Phase 4)",
 ]

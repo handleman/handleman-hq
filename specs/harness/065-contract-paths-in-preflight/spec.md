@@ -36,14 +36,14 @@ worse than no gate: it teaches people to trust a green they did not earn.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `database_note()` resolves the script from the loaded contract
+- [x] AC-1: `database_note()` resolves the script from the loaded contract
       (`db.script`), with no literal `swarm/` path in `src/swarm/preflight.py`.
-- [ ] AC-2: On a target whose contract declares `harness/db.sh`, preflight reports
+- [x] AC-2: On a target whose contract declares `harness/db.sh`, preflight reports
       that script's real status; a missing script names the **configured** path, not
       a hardcoded one.
-- [ ] AC-3: A unit test covers both: contract-declared present, and
+- [x] AC-3: A unit test covers both: contract-declared present, and
       contract-declared absent — with the app-shaped default no longer reachable.
-- [ ] AC-4: `make factory-audit` and every python-calling target resolve one
+- [x] AC-4: `make factory-audit` and every python-calling target resolve one
       interpreter variable that works in a non-login shell, and fail with a clear
       message when that interpreter cannot import `swarm`.
 - [ ] AC-5: `make factory-audit` passes from a bare `/bin/sh -c 'cd repo && make
