@@ -116,6 +116,10 @@ def main(argv: list[str] | None = None) -> int:
             return subprocess.call([sys.executable, "-m", "swarm.flow", "--help"])
         target = Path.cwd()
         return _forward("swarm.flow", argv[1:], target=target)
+    if argv[:1] == ["accept"]:
+        return _forward(
+            "swarm.drivers.acceptance", argv[1:], target=Path.cwd()
+        )
     if argv[:1] == ["verify-flake"]:
         return _forward("swarm.flake", argv[1:], target=Path.cwd())
 

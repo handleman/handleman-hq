@@ -188,6 +188,7 @@ def done_entries(repo_root: Path | None = None) -> dict[str, DoneEntry]:
             source="cache",
             manual=bool(rec.get("manual", False)),
             manual_reason=str(rec.get("manual_reason", "")),
+            manual_reason_code=str(rec.get("manual_reason_code", "")),
         )
     normalised: dict[str, DoneEntry] = {}
     for key, entry in entries.items():

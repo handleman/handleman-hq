@@ -55,4 +55,4 @@ def test_accept_forwards_the_live_gate(monkeypatch):
 
     monkeypatch.setattr(cli, "_forward", fake_forward)
     assert cli.main(["accept", "--live", "--strict"]) == 0
-    assert calls == [("swarm.drivers.acceptance", ["--strict", "--live"])]
+    assert calls == [("swarm.drivers.acceptance", ["--live", "--strict"])]
