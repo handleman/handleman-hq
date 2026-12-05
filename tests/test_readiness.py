@@ -129,3 +129,19 @@ def test_grandfathered_no_acs_is_a_warning(tmp_path: Path) -> None:
     assert [(issue.code, issue.severity) for issue in issues] == [
         ("no_acs", "warning")
     ]
+
+
+def test_an_oversized_task_is_a_warning(tmp_path: Path) -> None:
+    _spec(
+        tmp_path,
+        acceptance='[[check]]\nac = "AC-1"\nkind = "exists"\nselector = "#map"\n\n'
+        '[[check]]\nac = "AC-2"\nkind = "exists"\nselector = "#map"\n',
+        tasks=(
+            "- [ ] T1 (AC-1, AC-2): Touch `app/a.py`, `app/b.py`, `app/c.py` "
+            "and `app/d.py`.\n"
+        ),
+    )
+
+    issues = readiness.readiness_problems(tmp_path)
+
+    assert any(issue.code == "task_oversized" for issue in issues)

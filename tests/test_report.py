@@ -82,3 +82,20 @@ def test_the_report_headlines_the_operator_rescue_rate(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "operator-rescue: 2/4 (50% by hand)" in out
     assert "manual reasons: cap=1 verification=1" in out
+
+
+def test_report_splits_hard_rescue_from_verification(monkeypatch, capsys):
+    monkeypatch.setattr(report, "collect", list)
+    monkeypatch.setattr(
+        "swarm.done.done_entries",
+        lambda: {
+            "046/T1": DoneEntry(task_hash="a", manual=True, manual_reason_code="cap"),
+            "046/T2": DoneEntry(
+                task_hash="b", manual=True, manual_reason_code="verification"
+            ),
+            "046/T3": DoneEntry(task_hash="c"),
+        },
+    )
+    assert report.main([]) == 0
+    out = capsys.readouterr().out
+    assert "hard-rescue: 1/3 (33%) · verification: 1" in out

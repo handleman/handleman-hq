@@ -192,11 +192,26 @@ def render(summary: dict[str, Any]) -> str:
 
 
 def rescue_rate(entries: dict[str, Any]) -> dict[str, int]:
-    """068 AC-3: the headline 067 metric — manual completions / all tasks."""
+    """068/070: manual completions, split into hard rescue and verification."""
     manual = sum(1 for entry in entries.values() if getattr(entry, "manual", False))
     total = len(entries)
-    percent = round(100 * manual / total) if total else 0
-    return {"manual": manual, "total": total, "percent": percent}
+    codes: dict[str, int] = {}
+    for entry in entries.values():
+        if not getattr(entry, "manual", False):
+            continue
+        code = getattr(entry, "manual_reason_code", "") or "unspecified"
+        codes[code] = codes.get(code, 0) + 1
+    soft = codes.get("verification", 0)
+    hard = manual - soft
+    return {
+        "manual": manual,
+        "total": total,
+        "percent": round(100 * manual / total) if total else 0,
+        "hard": hard,
+        "soft": soft,
+        "hard_percent": round(100 * hard / total) if total else 0,
+        "codes": codes,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -228,6 +243,10 @@ def main(argv: list[str] | None = None) -> int:
             f"({rate['percent']}% by hand)"
         )
         print(f"manual completions: {len(manual)}/{len(entries)}")
+        print(
+            f"hard-rescue: {rate['hard']}/{rate['total']} "
+            f"({rate['hard_percent']}%) · verification: {rate['soft']}"
+        )
         codes: dict[str, int] = {}
         for key in manual:
             code = entries[key].manual_reason_code or "unspecified"

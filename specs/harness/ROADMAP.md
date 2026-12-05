@@ -261,3 +261,14 @@ records do not reopen.
   upgrade.
 - `[x]` **T3 consumers** — prompts/guards/profile receive the full brief.
 - `[x]` **T4 release** — v0.9.2 tagged and pinned.
+
+## Done — 070 autonomous completion (v0.9.3, 2026-12-05)
+
+Spec: [`070-autonomous-completion/`](070-autonomous-completion/). Targets the
+rescue rate directly.
+
+- `[x]` **T1 auto verify-only** — a green cap finishes in the same invocation.
+- `[x]` **T2 gate timeout retry** — `124` is retried once.
+- `[x]` **T3 phase escalation** — the next v2 round uses the escalation model.
+- `[x]` **T4/T6 metric** — hard/soft rescue and the oversized-task warning.
+- `[x]` **T5 release** — v0.9.3 tagged and pinned.

@@ -365,3 +365,30 @@ def test_an_unsupported_auditor_pass_is_not_green(monkeypatch):
     assert fake.state.review_verdict == "blocked"
     assert "tests/test_x.py" in fake.state.review_unsupported
     assert fake.state.review_note.startswith("named oracle not executed")
+
+
+def test_a_phase_timeout_escalates_the_next_round(monkeypatch):
+    monkeypatch.setenv("SWARM_V2_MAX_ROUNDS", "2")
+    log = {"roles": [], "crews": []}
+    fake = _Flow(
+        gates=[{"pytest -q": 0}],
+        outputs=["implemented after escalation", "VERDICT: PASS"],
+        log=log,
+    )
+    original = fake._kickoff
+    calls = {"n": 0}
+
+    def kickoff(build, *, role="", step=None, guard_budget=True):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise flow._WallBudget(
+                "implementer: crew exceeded 900s (phase_timeout)"
+            )
+        return original(build, role=role, step=step, guard_budget=guard_budget)
+
+    fake._kickoff = kickoff
+    _run(fake, monkeypatch)
+
+    assert log["roles"] == ["implementer:escalation", "auditor"]
+    assert fake.state.implementer["phase_timeouts"] == 1
+    assert fake.state.review_verdict == "pass"

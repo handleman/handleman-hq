@@ -78,9 +78,9 @@ def profile_multiplier(
     return max(1.0, value)
 
 
-def resume_ready(gates_green: bool, review_pass: bool, changed: bool) -> bool:
-    """067 AC-3: a cap after green gates + review keeps a resumable delta."""
-    return bool(gates_green and review_pass and changed)
+def resume_ready(gates_green: bool, changed: bool) -> bool:
+    """070 AC-1: a cap after green gates keeps a delta for an automatic audit."""
+    return bool(gates_green and changed)
 
 
 def scaled_caps(

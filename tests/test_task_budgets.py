@@ -79,11 +79,10 @@ def test_frontend_and_multi_file_get_headroom(monkeypatch):
     assert profile_multiplier("multi-file") == 2.5
 
 
-def test_resume_ready_only_after_a_green_reviewed_delta():
-    assert resume_ready(True, True, True) is True
-    assert resume_ready(False, True, True) is False
-    assert resume_ready(True, False, True) is False
-    assert resume_ready(True, True, False) is False
+def test_resume_ready_after_a_green_delta():
+    assert resume_ready(True, True) is True
+    assert resume_ready(False, True) is False
+    assert resume_ready(True, False) is False
 
 
 def test_a_multi_line_brief_reaches_the_profile():

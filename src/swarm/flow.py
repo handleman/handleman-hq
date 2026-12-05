@@ -84,6 +84,8 @@ class SwarmState(BaseModel):
     mass_deletion: dict[str, Any] = {}
     # 067 AC-8: changed tests disagreed across two fresh-process runs.
     flaky_test: str = ""
+    # 070 AC-2: gate commands that timed out (124) and whether they recovered.
+    gate_timeouts: dict[str, Any] = {}
     implementer: dict[str, Any] = {}
     auditor: dict[str, Any] = {}
     approval_required: bool = False
@@ -1983,8 +1985,38 @@ class SwarmFlow(Flow[SwarmState]):
         gates: dict[str, int] = {}
         transcript = ""
         missing: list[str] = []
+        timeout_retried = False
         for attempt in range(2):
             gates, transcript, missing = self._gate_evidence(changed)
+            timed_out = [
+                command
+                for command, code in gates.items()
+                if command != "scope" and int(code) == 124
+            ]
+            if (
+                timed_out
+                and not timeout_retried
+                and os.getenv("SWARM_GATE_TIMEOUT_RETRY", "1") != "0"
+            ):
+                # 070 AC-2: 124 is a timeout, not a failing assertion. One
+                # fresh execution decides whether it was transient.
+                from swarm.tools_guarded import ShellTool
+
+                runner = ShellTool(agent_role="harness-timeout-retry")
+                first = {command: gates.get(command) for command in timed_out}
+                for command in timed_out:
+                    runner._run(command)
+                gates, transcript, missing = self._gate_evidence(
+                    changed,
+                    agents=("QA Gatekeeper", "harness-fallback", "harness-timeout-retry"),
+                )
+                self.state.gate_timeouts = {
+                    "commands": timed_out,
+                    "first": first,
+                    "retry": {command: gates.get(command) for command in timed_out},
+                }
+                used_fallback = True
+                timeout_retried = True
             used_fallback = False
             if missing and os.getenv("SWARM_GATE_FALLBACK", "1") == "1":
                 # The local QA model sometimes skips a gate. The harness runs only the
@@ -4265,13 +4297,12 @@ class SwarmFlow(Flow[SwarmState]):
             surviving = self._in_scope_paths(run_delta(self._baseline))
             if _budget.resume_ready(
                 _gates_green(self.state.gates),
-                self.state.review_verdict == "pass",
                 bool(surviving),
             ):
                 self.state.resume_ready = True
                 self.state.resume_note = (
-                    "green gates + review pass survived the cap; run the task with "
-                    "`hq run --verify-only` to audit and commit the delta"
+                    "green gates + an in-scope delta survived the cap; the queue "
+                    "will run the audit automatically"
                 )
                 print(f"BUDGET: {self.state.resume_note}", flush=True)
             print(f"BUDGET EXHAUSTED: {e} — pilot stopped", flush=True)
@@ -4587,6 +4618,25 @@ class SwarmFlow(Flow[SwarmState]):
                     role=role,
                     step=f"impl{round_no}",
                 )
+            except _WallBudget as exc:
+                # 070 AC-3: a crew phase timeout is a rejected round, not the
+                # end of the task, while another round and wall remain.
+                if "phase_timeout" not in str(exc) or round_no >= rounds:
+                    raise
+                implementer["phase_timeouts"] = (
+                    int(implementer.get("phase_timeouts") or 0) + 1
+                )
+                feedback = (
+                    "The previous implementer round exceeded its phase cap "
+                    f"({exc}). Use smaller steps: one file at a time, read the "
+                    "exact range, write with `Repo Edit`/`Repo Create`, and "
+                    "prove the write with `git diff --stat` before answering."
+                )
+                print(
+                    f"v2: implementer phase timeout in round {round_no} → escalating",
+                    flush=True,
+                )
+                continue
             except SystemExit as exc:
                 # A crew can fail after its own retries (a provider that rejects
                 # the tool schema, a serialisation error at the iteration cap).
@@ -5210,6 +5260,7 @@ class SwarmFlow(Flow[SwarmState]):
             "review_unsupported": self.state.review_unsupported,
             "mass_deletion": self.state.mass_deletion,
             "flaky_test": self.state.flaky_test,
+            "gate_timeouts": self.state.gate_timeouts,
             "host_suspended": suspended,
             "drivers": self.state.drivers,
             "visual": self.state.visual,
@@ -5776,26 +5827,51 @@ def run_tasks(
                 verify_only=verify_only,
             )
             status = flow.kickoff()
-            yield flow, status
-            if single:
-                return
             task_cap = status == "budget_exhausted" and str(
                 getattr(flow.state, "budget_note", "")
             ).startswith("task ")
+            auto_finished = False
+            if task_cap and getattr(flow.state, "resume_ready", False) and not verify_only:
+                # 070 AC-1: the delta is green; finish it with a verify-only
+                # audit in the same invocation instead of asking a human.
+                print(
+                    f"{spec_dir}/{task_id}: green delta kept after the cap — "
+                    "running the automatic verify-only audit",
+                    flush=True,
+                )
+                verify = SwarmFlow(
+                    flow_spec,
+                    task_id,
+                    allow_paid=allow_paid,
+                    replan=replan,
+                    commit=commit,
+                    require_approval=require_approval,
+                    verify_only=True,
+                )
+                status = verify.kickoff()
+                flow = verify
+                auto_finished = status == "green"
+            yield flow, status
+            if single:
+                return
+            if auto_finished:
+                # The verify-only run committed/recorded the task; continue.
+                todo_ids = _without_retry_later(spec_dir, todo_ids)
+                task_id = _next_todo(all_ids, todo_ids, task_id)
+                continue
+            if task_cap and getattr(flow.state, "resume_ready", False):
+                # A failed automatic audit: keep the delta for the operator, but
+                # stop rather than let it leak into the next task.
+                from swarm.supervise import mark_retry_later
+
+                mark_retry_later(f"{spec_dir}/{task_id}")
+                return
             if status != "green" and not task_cap:
                 return
             if task_cap:
                 # 015 AC-6: a per-task cap must not block the rest of the queue.
-                # 067 AC-3: a reviewed, green delta is kept for verify-only; a
-                # red/partial delta still follows 059 isolation.
-                if getattr(flow.state, "resume_ready", False):
-                    print(
-                        f"{spec_dir}/{task_id}: green delta kept after the cap — "
-                        "run it with `hq run --verify-only`",
-                        flush=True,
-                    )
-                else:
-                    _discard_partial_task(flow)
+                # 067 AC-3: a red/partial delta still follows 059 isolation.
+                _discard_partial_task(flow)
                 from swarm.supervise import mark_retry_later
 
                 mark_retry_later(f"{spec_dir}/{task_id}")

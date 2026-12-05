@@ -184,6 +184,21 @@ def check_spec(
                     severity="error" if strict_tasks else "warning",
                 )
             )
+        from swarm.prompts import brief_paths
+
+        files = {
+            path for path in brief_paths(brief) if not path.startswith("specs/")
+        }
+        if len(files) > 3 or len(ac_refs) > 2:
+            issues.append(
+                Issue(
+                    name,
+                    "task_oversized",
+                    f"{task_id} names {len(files)} files and {len(ac_refs)} ACs; "
+                    "split it before queuing",
+                    severity="warning",
+                )
+            )
     return issues
 
 
