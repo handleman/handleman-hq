@@ -3907,6 +3907,8 @@ class SwarmFlow(Flow[SwarmState]):
                             "round": self.state.dev_attempts,
                             "role": "coder",
                             **tool_log.counts(),
+                            "read_chars": tool_log.read_chars(),
+                            "read_budget": tool_log.read_budget(),
                             "changed": len(delta_now),
                         }
                     )
@@ -3944,6 +3946,8 @@ class SwarmFlow(Flow[SwarmState]):
                                 "round": self.state.dev_attempts,
                                 "role": "senior:landing",
                                 **tool_log.counts(),
+                                "read_chars": tool_log.read_chars(),
+                                "read_budget": tool_log.read_budget(),
                                 "changed": len(delta_now),
                             }
                         )
@@ -4668,6 +4672,8 @@ class SwarmFlow(Flow[SwarmState]):
                     "round": round_no,
                     "role": role,
                     **tool_log.counts(),
+                    "read_chars": tool_log.read_chars(),
+                    "read_budget": tool_log.read_budget(),
                     "changed": len(changed),
                 }
             )

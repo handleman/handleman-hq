@@ -16,6 +16,7 @@ also snapshots `read_calls` / `write_calls` / `landed` per implementer round in
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from pathlib import Path
@@ -24,7 +25,16 @@ from typing import Any
 _PATH: Path | None = None
 _AGENT = ""
 _LOCK = threading.Lock()
-_ROUND: dict[str, int] = {"read_calls": 0, "write_calls": 0, "landed": 0, "blocked": 0}
+_ROUND: dict[str, int] = {
+    "read_calls": 0,
+    "write_calls": 0,
+    "landed": 0,
+    "blocked": 0,
+    "read_chars": 0,
+}
+READ_BUDGET_ENV = "SWARM_ROUND_READ_CHARS"
+DEFAULT_READ_BUDGET = 300_000
+WRITER_ROLES = ("implementer", "coder", "senior", "test", "conflict", "stash")
 
 
 def configure(run_dir: Path | str | None) -> None:
@@ -33,7 +43,7 @@ def configure(run_dir: Path | str | None) -> None:
     with _LOCK:
         _PATH = Path(run_dir) / "tool_log.jsonl" if run_dir is not None else None
         _AGENT = ""
-        _ROUND.update(read_calls=0, write_calls=0, landed=0, blocked=0)
+        _ROUND.update(read_calls=0, write_calls=0, landed=0, blocked=0, read_chars=0)
 
 
 def path() -> Path | None:
@@ -48,12 +58,37 @@ def set_agent(role: str) -> None:
 def start_round() -> None:
     """Reset the per-round counters before a new implementer round."""
     with _LOCK:
-        _ROUND.update(read_calls=0, write_calls=0, landed=0, blocked=0)
+        _ROUND.update(read_calls=0, write_calls=0, landed=0, blocked=0, read_chars=0)
 
 
 def counts() -> dict[str, int]:
     with _LOCK:
-        return dict(_ROUND)
+        return {key: value for key, value in _ROUND.items() if key != "read_chars"}
+
+
+def read_chars() -> int:
+    with _LOCK:
+        return _ROUND["read_chars"]
+
+
+def read_budget(env: Any = None) -> int:
+    """Per-round read-char budget; 0 disables it."""
+    source = env if env is not None else os.environ
+    try:
+        return max(0, int(str(source.get(READ_BUDGET_ENV, DEFAULT_READ_BUDGET))))
+    except (TypeError, ValueError):
+        return DEFAULT_READ_BUDGET
+
+
+def read_blocked() -> bool:
+    """True when a writer role has spent this round's read budget."""
+    if not _AGENT.startswith(WRITER_ROLES):
+        return False
+    limit = read_budget()
+    if limit <= 0:
+        return False
+    with _LOCK:
+        return _ROUND["read_chars"] >= limit
 
 
 def record(
@@ -72,6 +107,7 @@ def record(
                 _ROUND["landed"] += 1
         else:
             _ROUND["read_calls"] += 1
+            _ROUND["read_chars"] += max(0, int(chars))
         if not ok:
             _ROUND["blocked"] += 1
         log_path = _PATH

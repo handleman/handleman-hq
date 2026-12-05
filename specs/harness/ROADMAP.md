@@ -272,3 +272,13 @@ rescue rate directly.
 - `[x]` **T3 phase escalation** — the next v2 round uses the escalation model.
 - `[x]` **T4/T6 metric** — hard/soft rescue and the oversized-task warning.
 - `[x]` **T5 release** — v0.9.3 tagged and pinned.
+
+## Done — 071 round read budget (v0.9.4, 2026-12-06)
+
+Spec: [`071-round-read-budget/`](071-round-read-budget/). Bounds the escalation
+context instead of raising the dollar cap.
+
+- `[x]` **T1 budget** — writer reads stop at 300k chars/round.
+- `[x]` **T2 telemetry** — `read_chars`/`read_budget` in `run.json.rounds`.
+- `[x]` **T3 judgement** — auditor/verifier reads unaffected.
+- `[x]` **T4 release** — v0.9.4 tagged and pinned.

@@ -251,6 +251,12 @@ class TrimmedFileReadTool(FileReadTool):
             supplied = getattr(self, "file_path", None)
         from swarm import tool_log
 
+        if tool_log.read_blocked():
+            tool_log.record(self.name, str(supplied), False, write=False)
+            return (
+                "BLOCKED: read budget exhausted for this round — use Repo Edit/Create "
+                "now; a fresh round resets the budget."
+            )
         target = _read_target(str(supplied), getattr(self, "base_dir", None))
         if target is None:
             tool_log.record(self.name, str(supplied), False, write=False)
@@ -459,6 +465,12 @@ class SearchTool(BaseTool):
     def _run(self, pattern: str, path: str = "", **kwargs: Any) -> str:
         from swarm import tool_log
 
+        if tool_log.read_blocked():
+            tool_log.record(self.name, path or ".", False, write=False)
+            return (
+                "BLOCKED: read budget exhausted for this round — use Repo Edit/Create "
+                "now; a fresh round resets the budget."
+            )
         out = self._search(pattern, path, **kwargs)
         tool_log.record(
             self.name, path or ".", not out.startswith("BLOCKED"), len(out), write=False

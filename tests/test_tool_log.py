@@ -61,3 +61,50 @@ def test_the_v1_landing_pass_is_on_and_can_be_disabled():
     assert flow.guard_landing_pass({}) is True
     for value in ("0", "false", "off", "OFF"):
         assert flow.guard_landing_pass({"SWARM_LANDING_PASS": value}) is False
+
+
+def test_read_budget_blocks_writers_and_resets(tmp_path, monkeypatch):
+    monkeypatch.setenv("SWARM_ROUND_READ_CHARS", "100")
+    tool_log.configure(tmp_path)
+    tool_log.set_agent("implementer")
+    tool_log.start_round()
+
+    tool_log.record("Read a file's content", "app/x.py", True, chars=60)
+    assert tool_log.read_blocked() is False
+    tool_log.record("Read a file's content", "app/x.py", True, chars=50)
+    assert tool_log.read_blocked() is True
+
+    # The auditor needs the whole scenario and is not a writer role.
+    tool_log.set_agent("auditor")
+    assert tool_log.read_blocked() is False
+
+    tool_log.set_agent("implementer")
+    tool_log.start_round()
+    assert tool_log.read_blocked() is False
+
+
+def test_the_read_budget_can_be_disabled(tmp_path, monkeypatch):
+    monkeypatch.setenv("SWARM_ROUND_READ_CHARS", "0")
+    tool_log.configure(tmp_path)
+    tool_log.set_agent("implementer")
+    tool_log.start_round()
+    tool_log.record("Read a file's content", "app/x.py", True, chars=10_000)
+
+    assert tool_log.read_blocked() is False
+
+
+def test_a_writer_read_tool_returns_a_short_block(tmp_path, monkeypatch):
+    from swarm import tools_guarded
+
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "x.py").write_text("x" * 10)
+    monkeypatch.setattr(tools_guarded, "REPO_ROOT", tmp_path)
+    monkeypatch.setenv("SWARM_ROUND_READ_CHARS", "1")
+    tool_log.configure(tmp_path / "run")
+    tool_log.set_agent("implementer")
+    tool_log.start_round()
+    tool = tools_guarded.TrimmedFileReadTool()
+
+    first = tool._run(file_path="app/x.py")
+    assert "read budget exhausted" not in first
+    assert "read budget exhausted" in tool._run(file_path="app/x.py")
