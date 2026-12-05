@@ -337,3 +337,32 @@ def test_the_manual_reason_code_is_parsed(tmp_path):
     _git(repo, "commit", "-q", "-m", msg)
     entry = done_entries(repo)["001-example-app/T3"]
     assert entry.manual_reason_code == "verification"
+
+
+def test_task_hash_uses_the_headline_for_a_multi_line_brief():
+    from swarm.done import task_hash
+    from swarm.spec_loader import SpecTask
+
+    task = SpecTask(
+        id="T3",
+        ac_refs=("AC-3",),
+        brief="**Alternative API.** Add it.\n  Use `app/main.py`.",
+        headline="**Alternative API.** Add it.",
+    )
+    legacy = SpecTask(id="T3", ac_refs=("AC-3",), brief="**Alternative API.** Add it.")
+
+    assert task_hash(task) == task_hash(legacy)
+
+
+def test_parsing_a_multi_line_task_does_not_reopen_a_one_line_record():
+    from swarm.done import task_hash
+    from swarm.spec_loader import parse_tasks_md
+
+    parsed = parse_tasks_md(
+        "- [ ] T4 (AC-4): **Same headline.**\n  Continuation with `tests/test_x.py`.\n"
+    )[0]
+    legacy = type(parsed)(
+        id="T4", ac_refs=("AC-4",), brief="**Same headline.**"
+    )
+
+    assert task_hash(parsed) == task_hash(legacy)

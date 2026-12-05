@@ -84,3 +84,12 @@ def test_resume_ready_only_after_a_green_reviewed_delta():
     assert resume_ready(False, True, True) is False
     assert resume_ready(True, False, True) is False
     assert resume_ready(True, True, False) is False
+
+
+def test_a_multi_line_brief_reaches_the_profile():
+    brief = (
+        "**Alternative API.** Add the selection.\n"
+        "  Touch `app/main.py`, `contracts/route.json` and\n"
+        "  `tests/test_route_alternatives.py`."
+    )
+    assert task_profile(brief) == "multi-file"

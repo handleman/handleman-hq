@@ -55,8 +55,11 @@ def _norm(text: str) -> str:
 
 def task_hash(task: Any) -> str:
     """Stable hash of the task's identity + brief + AC refs."""
+    # 069: hash only the headline; every historical task hash was computed from
+    # the first line, so a multi-line brief must not reopen the ledger.
+    text = getattr(task, "headline", "") or task.brief
     payload = "\n".join(
-        [str(task.id).strip(), _norm(str(task.brief)), ",".join(sorted(getattr(task, "ac_refs", ())))]
+        [str(task.id).strip(), _norm(str(text)), ",".join(sorted(getattr(task, "ac_refs", ())))]
     )
     return hashlib.sha256(payload.encode()).hexdigest()
 

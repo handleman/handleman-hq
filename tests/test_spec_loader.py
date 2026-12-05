@@ -63,3 +63,31 @@ def test_a_folder_is_authoritative_for_kind(tmp_path):
     # The folder wins even when the sidecar disagrees.
     assert spec_kind(tmp_path, "010-x") == "harness"
     assert spec_kind(tmp_path, "011-x") == "product"
+
+def test_a_multi_line_task_keeps_its_full_brief():
+    text = (
+        "- [ ] T1 (AC-1): **First line.**\n"
+        "  Add `src/app.py`.\n"
+        "  Verify with `pytest -q`.\n"
+        "- [ ] T2 (AC-2): Second task.\n"
+    )
+    tasks = parse_tasks_md(text)
+
+    assert tasks[0].headline == "**First line.**"
+    assert "Add `src/app.py`." in tasks[0].brief
+    assert "Verify with `pytest -q`." in tasks[0].brief
+    assert tasks[1].brief == "Second task."
+    assert tasks[1].headline == "Second task."
+
+
+def test_a_non_indented_line_ends_the_task_block():
+    text = (
+        "- [ ] T1 (AC-1): First line.\n"
+        "  indented detail\n"
+        "A section heading\n"
+        "- [ ] T2 (AC-2): Second.\n"
+    )
+    tasks = parse_tasks_md(text)
+
+    assert tasks[0].brief == "First line.\n  indented detail"
+    assert tasks[1].brief == "Second."

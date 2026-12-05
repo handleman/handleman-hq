@@ -249,3 +249,15 @@ Spec: [`067-green-integrity/`](067-green-integrity/); release note:
 - `[x]` **T10 release** — v0.9.0 tagged; app pinned and piloted.
 - `[ ]` **Follow-up** — remove v1 after a pilot compares v2 green-rate/cost with
   v1; regenerate the app's live reports before using `hq accept --live` as a gate.
+
+## Done — 069 full task briefs (v0.9.2, 2026-12-05)
+
+Spec: [`069-full-task-briefs/`](069-full-task-briefs/). The queue now reads the
+whole task block while the done-ledger hash stays on the headline, so existing
+records do not reopen.
+
+- `[x]` **T1 parser** — indented continuation lines, one-line tasks unchanged.
+- `[x]` **T2 hash compatibility** — headline-only hash; 0 open tasks after the
+  upgrade.
+- `[x]` **T3 consumers** — prompts/guards/profile receive the full brief.
+- `[x]` **T4 release** — v0.9.2 tagged and pinned.

@@ -6,10 +6,18 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-TASK_RE = re.compile(r"^- \[ \] (T\d+)\s*(\([^)]*\))?\s*:\s*(.+)$", re.MULTILINE)
+# 069: the brief is the headline plus its indented continuation lines. A blank
+# line or a non-indented line ends the block (the next task heading is matched
+# by the next finditer call).
+_BODY = r"(.*(?:\n[ \t]+\S.*)*)"
+TASK_RE = re.compile(
+    rf"^- \[ \] (T\d+)\s*(\([^)]*\))?\s*:\s*{_BODY}", re.MULTILINE
+)
 # `- [x]` lines are done work, not queue entries; `swarm.record` still needs
 # them (a manual completion is normally ticked by hand).
-ANY_TASK_RE = re.compile(r"^- \[[ xX]\] (T\d+)\s*(\([^)]*\))?\s*:\s*(.+)$", re.MULTILINE)
+ANY_TASK_RE = re.compile(
+    rf"^- \[[ xX]\] (T\d+)\s*(\([^)]*\))?\s*:\s*{_BODY}", re.MULTILINE
+)
 AC_RE = re.compile(r"AC-\d+")
 
 
@@ -18,6 +26,9 @@ class SpecTask:
     id: str
     ac_refs: tuple[str, ...]
     brief: str
+    # 069: stable first line for `done.task_hash`; empty for direct test
+    # construction, where `brief` is already one line.
+    headline: str = ""
 
 
 def parse_tasks_md(text: str, *, include_done: bool = False) -> list[SpecTask]:
@@ -29,7 +40,15 @@ def parse_tasks_md(text: str, *, include_done: bool = False) -> list[SpecTask]:
     out: list[SpecTask] = []
     for m in (ANY_TASK_RE if include_done else TASK_RE).finditer(text):
         tid, paren, brief = m.group(1), m.group(2) or "", m.group(3).strip()
-        out.append(SpecTask(id=tid, ac_refs=tuple(AC_RE.findall(paren)), brief=brief))
+        headline = brief.splitlines()[0].strip() if brief else ""
+        out.append(
+            SpecTask(
+                id=tid,
+                ac_refs=tuple(AC_RE.findall(paren)),
+                brief=brief,
+                headline=headline,
+            )
+        )
     return out
 
 
