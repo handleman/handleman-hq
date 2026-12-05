@@ -5,6 +5,26 @@ is the order for the remaining harness work. Update the boxes as work lands.
 
 Status: `[ ]` not started · `[~]` in progress · `[x]` done · `[-]` dropped.
 
+## Proposed — v0.10 (not queued; grill before implementing)
+
+Derived from the 2026-12-06 open-source research (dark-factory orchestrators,
+spec-driven workflow tools and coding-agent harnesses). These are proposals,
+not commitments; each needs a grilling round and an approved spec before the
+queue sees it.
+
+| Spec | Idea | Priority |
+| --- | --- | --- |
+| [`072-measured-model-routing/`](072-measured-model-routing/) | Route the implementer by measured green rate/cost per profile; cold-start defaults; `observe` first | **1** |
+| [`073-holdout-verification/`](073-holdout-verification/) | `holdout.toml` scenarios the implementer never sees + fresh-context critic | **2** |
+| [`074-spec-traceability-and-lanes/`](074-spec-traceability-and-lanes/) | Decision/requirement/task/check trace, citation validation, work-package lanes, retrospective | 3 |
+| [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 3 |
+| [`076-localization-and-repo-map/`](076-localization-and-repo-map/) | Deterministic localization + repo map to cut exploration after 071 | 4 |
+
+Order: **072 → 073**, then 074/075 in parallel; 076 is a follow-up to 071 and
+should be measured against one real task. 072/073 target the rescue rate; 074
+makes it measurable; 075 makes unattended operation safe.
+
+
 ## Done
 
 - `[x]` **048 packaging → release** — `src/swarm/`, `hq` CLI, `swarm.yaml`
