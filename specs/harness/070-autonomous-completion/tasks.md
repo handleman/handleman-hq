@@ -12,5 +12,5 @@
   `tests/test_report.py`.
 - [x] T6 (AC-4): Add the oversized-task warning to `src/swarm/readiness.py`;
   tests in `tests/test_readiness.py`.
-- [ ] T5 (AC-5): Run pytest/ruff/`factory-audit`, bump to 0.9.3, pin the app and
+- [x] T5 (AC-5): Run pytest/ruff/`factory-audit`, bump to 0.9.3, pin the app and
   confirm `make swarm-test`/`spec-check` plus a cap-after-green pilot.
