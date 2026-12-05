@@ -794,7 +794,6 @@ def _probe_one(role: str, kind: str, env: dict[str, str]) -> None:
                     },
                 }
             ],
-            tool_choice="auto",
         )
         return
     # 1x1 transparent PNG; the model only has to accept the image part.

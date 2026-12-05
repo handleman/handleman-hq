@@ -567,3 +567,28 @@ def test_a_paid_model_without_a_price_row_is_an_error(monkeypatch):
         _ok_env(SWARM_CODER_MODEL="openai/some-unpriced-model")
     )
     assert any(problem.check == "price" and "SWARM_CODER_MODEL" in problem.detail for problem in problems)
+
+
+def test_tool_probe_does_not_pass_tool_choice(monkeypatch):
+    from types import SimpleNamespace
+
+    from swarm import llms, model_config
+
+    seen: list[dict] = []
+
+    class FakeLLM:
+        def call(self, messages, **kwargs):
+            seen.append(kwargs)
+            assert "tool_choice" not in kwargs
+            return "ok"
+
+    monkeypatch.setattr(llms, "_build", lambda *args, **kwargs: FakeLLM())
+    monkeypatch.setattr(
+        model_config,
+        "resolve_models",
+        lambda env: SimpleNamespace(primary=lambda role: "model"),
+    )
+
+    preflight._probe_one("implementer", "tool", {})
+
+    assert seen and "tools" in seen[0]
