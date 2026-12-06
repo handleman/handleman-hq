@@ -8,7 +8,7 @@
 # `make up` / `make swarm-run` could never start a run in the factory repo.
 cd "$(dirname "$0")" || exit 1
 
-PY=.venv/bin/python
+PY="$PWD/.venv/bin/python"
 if [ ! -x "$PY" ]; then
   echo "missing $PY — create it: uv venv --python 3.12 .venv && uv pip install -e '.[dev]'"
   exit 2

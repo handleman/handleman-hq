@@ -24,6 +24,31 @@ _KEY_DEFAULTS = {
 }
 
 
+
+
+_PROVIDER_KEYS = (
+    "OPENROUTER_API_KEY",
+    "OPENCODE_API_KEY",
+    "OPENCODE_GO_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "MAPBOX_TOKEN",
+)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _hermetic_config():
+    """066 AC-4: no ambient SWARM_* or provider key may leak into the suite."""
+    saved: dict[str, str] = {}
+    for key in list(os.environ):
+        if key.startswith("SWARM_") or key in _PROVIDER_KEYS:
+            saved[key] = os.environ.pop(key)
+    yield
+    os.environ.update(saved)
+
+
 @pytest.fixture(autouse=True)
 def _default_swarm_env(monkeypatch):
     for key, value in {**_MODEL_DEFAULTS, **_KEY_DEFAULTS}.items():

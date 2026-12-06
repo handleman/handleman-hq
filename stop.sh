@@ -1,9 +1,12 @@
 #!/bin/sh
 # Stop the currently running pilot (if any): ./stop.sh
-# Prefers the harness PID file; falls back to matching `python -m swarm.flow`.
+# Prefers the repo-local PID file; the pattern fallback is anchored to THIS
+# repo's interpreter path so one target cannot stop another's run.
 # Ollama, Postgres and dashboards are untouched.
 cd "$(dirname "$0")" || exit 1
+REPO="$(pwd -P)"
 PIDFILE=runs/swarm.pid
+PATTERN="$REPO/.venv/bin/python -m swarm.flow"
 
 if [ -f "$PIDFILE" ]; then
   PID="$(cat "$PIDFILE" 2>/dev/null)"
@@ -23,18 +26,18 @@ if [ -f "$PIDFILE" ]; then
   fi
 fi
 
-if ! pgrep -f "swarm\.flow" > /dev/null; then
+if ! pgrep -f "$PATTERN" > /dev/null; then
   echo "no pilot running"
   exit 0
 fi
 
-pkill -f "swarm\.flow"
+pkill -f "$PATTERN"
 sleep 3
-if pgrep -f "swarm\.flow" > /dev/null; then
-  pkill -9 -f "swarm\.flow"
+if pgrep -f "$PATTERN" > /dev/null; then
+  pkill -9 -f "$PATTERN"
   sleep 2
 fi
-if pgrep -f "swarm\.flow" > /dev/null; then
+if pgrep -f "$PATTERN" > /dev/null; then
   echo "failed to stop pilot (still running)"
   exit 1
 fi
