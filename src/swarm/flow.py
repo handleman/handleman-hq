@@ -176,6 +176,8 @@ class SwarmState(BaseModel):
     routing: dict[str, Any] = {}
     # 073: declared holdout scenarios and their results for this task.
     holdout: dict[str, Any] = {}
+    # 075: rolling 24h spend snapshot for the run record.
+    spend: dict[str, Any] = {}
     no_progress: bool = False
     ungrounded_block: bool = False
     # 056: which driver source each phase used (target command vs packaged).
@@ -560,6 +562,9 @@ def _reason_code(status: str, payload: dict[str, Any], state: Any) -> str:
     holdout = getattr(state, "holdout", None) or {}
     if holdout.get("required") and not holdout.get("passed"):
         return "holdout_failed"
+    spend = getattr(state, "spend", None) or {}
+    if spend.get("exhausted"):
+        return "daily_budget"
     verifier = getattr(state, "verifier", None) or {}
     if verifier.get("unstable"):
         return "verifier_unstable"
@@ -1608,6 +1613,13 @@ class SwarmFlow(Flow[SwarmState]):
                 bucket["cost_known"] = False
             else:
                 bucket["cost_usd"] += cost
+                from swarm import spend as _spend
+
+                _spend.record(
+                    cost,
+                    runs_dir=self.run_dir.parent,
+                    task=f"{self.state.spec_dir}/{self.state.task_id}",
+                )
             if step is not None:
                 key = str(step)
                 entry = self._usage_by_step.setdefault(
@@ -1747,6 +1759,15 @@ class SwarmFlow(Flow[SwarmState]):
             raise _BudgetExhausted(
                 f"task {self.state.spec_dir}/{self.state.task_id}: {task_note}"
             )
+        if not local:
+            from swarm import spend as _spend
+
+            daily = _spend.note(runs_dir=self.run_dir.parent)
+            if daily:
+                self.state.spend = _spend.snapshot(runs_dir=self.run_dir.parent) | {
+                    "exhausted": True
+                }
+                raise _BudgetExhausted(daily)
 
     def _task_budget_note(self) -> str:
         """015 AC-6: per-task ceiling, independent of the run budget."""
@@ -5425,6 +5446,7 @@ class SwarmFlow(Flow[SwarmState]):
             "preexisting_dirty_staged": self.state.preexisting_dirty_staged,
             "routing": self.state.routing,
             "holdout": self.state.holdout,
+            "spend": self.state.spend,
             "evidence_note": self.state.evidence_note
             or ("QA did not run: " + ", ".join(evidence_missing) if evidence_missing else ""),
             "style_autofix": self.state.style_autofix,

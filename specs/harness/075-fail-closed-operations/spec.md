@@ -39,7 +39,7 @@ everything goes well.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: Daily budget persists across runs, is checked before model calls,
+- [x] AC-1: Daily budget persists across runs, is checked before model calls,
   and a breach stops the queue with `daily_budget` and no further spend.
 - [ ] AC-2: In sandbox-required mode an unsandboxed shell call is refused; the
   preflight/doctor reports the sandbox backend and fails closed.
