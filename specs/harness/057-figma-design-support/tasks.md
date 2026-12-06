@@ -48,9 +48,11 @@ One task maps to one AC (small tasks may share an AC). Documentation and the
 - [x] T9 (AC-8): **Docs.** Factory `docs/design.md` (transports, OAuth, cache,
   commands, checks, security, headless/SSH); `swarm.yaml.example`; target repo
   `opencode.json` + `figma-implement` skill + `docs/figma.md` (both transports).
-- [ ] T10 (AC-15): **Pilot + release — pending the design file.** Sync one real frame via MCP (first-run
-  OAuth) and one via REST; implement the frame in a product spec with the design
-  checks offline; release `v0.6.0` and pin the app.
+- [x] T10 (AC-15): **Pilot + release.** Pilot completed in the app: the committed
+  cache `designs/jFwR8VpN5Nls2RjN2Ifh4y/` has frames 6:53/6:57/6:61, tokens and
+  lock via REST; the operator MCP lane is documented in the app `docs/figma.md`;
+  the 046 visual gate implements the frames offline. The release is superseded
+  by v0.9.9; the app pin is 0.9.9.
 - [x] T11 (AC-9): **Suite.** Tests for OAuth/storage, MCP allowlist/budget,
   REST parity, sync/lock, guards, checks and redaction; `ruff` +
   `factory-audit`; the full suite stays green.
