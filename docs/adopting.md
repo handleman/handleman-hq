@@ -212,12 +212,10 @@ hq preflight
 ```
 
 `hq preflight` validates every configured id, fallback, key, venv, gate and
-design cache. For the deeper reachability/tool probe, run the module with the
-harness interpreter (the 0.9.5 `hq` CLI does not forward flags to the
-subcommand):
+design cache. For the deeper reachability/tool probe:
 
 ```bash
-python -m swarm.preflight --probe-tools   # same interpreter that installed hq
+hq preflight --probe-tools
 ```
 
 A green preflight with an empty `.env` only means the contract parses; the

@@ -69,6 +69,24 @@ def _init(target: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    # 077: forwarding verbs own their flags. The parent argparse used to reject
+    # an option after the verb (`hq preflight --probe-tools`) before the child
+    # module saw it. Dispatch the verb first; keep the parser only for
+    # --version/--help/init/up/stop/dash.
+    forward = {
+        "run": "swarm.flow",
+        "preflight": "swarm.preflight",
+        "accept": "swarm.drivers.acceptance",
+        "verify-flake": "swarm.flake",
+        "bench": "swarm.drivers.bench",
+        "spec-check": "swarm.readiness",
+        "report": "swarm.report",
+    }
+    if argv and argv[0] in forward:
+        return _forward(forward[argv[0]], argv[1:], target=Path.cwd())
+    if argv[:1] in (["figma"], ["design"]):
+        return _forward("swarm.design.cli", argv, target=Path.cwd())
+
     parser = argparse.ArgumentParser(prog="hq", description=__doc__)
     parser.add_argument("--version", action="store_true", help="print the harness version")
     sub = parser.add_subparsers(dest="command")

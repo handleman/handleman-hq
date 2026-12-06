@@ -19,19 +19,18 @@ queue sees it.
 | [`074-spec-traceability-and-lanes/`](074-spec-traceability-and-lanes/) | Decision/requirement/task/check trace, citation validation, work-package lanes, retrospective | 3 |
 | [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 3 |
 | [`076-localization-and-repo-map/`](076-localization-and-repo-map/) | Deterministic localization + repo map to cut exploration after 071 | 4 |
-| [`077-cli-flag-forwarding/`](077-cli-flag-forwarding/) | Forward `hq <verb> --flag` to the child module; `preflight --probe-tools` is rejected by the parent parser | 2 (bug) |
 
 Order: **072 → 073**, then 074/075 in parallel; 076 is a follow-up to 071 and
 should be measured against one real task. 072/073 target the rescue rate; 074
 makes it measurable; 075 makes unattended operation safe.
 
-`077` is a CLI bug found by the 0.9.6 adoption dry-run, not a research item:
-the module form (`python -m swarm.preflight --probe-tools`) works, but
-`hq preflight --probe-tools` fails in the parent parser. It is independent of
-072–076 and should land before the guide's workaround is removed.
 
 
 ## Done
+
+- `[x]` **077 CLI flag forwarding** — v0.9.8. Forwarding verbs dispatch
+  before the parent parser; `hq preflight --probe-tools` and the other child
+  flags reach their module. Child help/unknown flags stay in the child.
 
 - `[x]` **078 e2e oracle evidence** — v0.9.7. The auditor now receives the
   current e2e execution and accepts it as a browser-spec oracle; stale, missing

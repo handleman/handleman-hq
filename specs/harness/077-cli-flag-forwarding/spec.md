@@ -36,14 +36,14 @@ workaround should disappear once the CLI forwards flags.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `hq preflight --offline`, `--probe` and `--probe-tools` reach
+- [x] AC-1: `hq preflight --offline`, `--probe` and `--probe-tools` reach
   `swarm.preflight` and the flags take effect; no parent
   `unrecognized arguments`.
-- [ ] AC-2: `hq preflight --help` prints the preflight module's help;
+- [x] AC-2: `hq preflight --help` prints the preflight module's help;
   `hq --help` and `hq --version` are unchanged.
-- [ ] AC-3: At least `run` and `bench` forward options the same way; an unknown
+- [x] AC-3: At least `run` and `bench` forward options the same way; an unknown
   flag fails in the child with the child's usage, not in the parent.
-- [ ] AC-4: Tests cover the preflight flags, both help paths and an unknown
+- [x] AC-4: Tests cover the preflight flags, both help paths and an unknown
   flag, without a model call.
-- [ ] AC-5: Verification/release: pytest/ruff/audit green; the adoption guide
+- [x] AC-5: Verification/release: pytest/ruff/audit green; the adoption guide
   and dry-run drop the module-form workaround (or mark it historical).
