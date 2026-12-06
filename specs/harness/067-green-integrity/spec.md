@@ -131,31 +131,31 @@ pilot if v2’s green rate and cost are at least v1’s.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: **Readiness.** A product spec without a per-AC oracle (or a task
+- [x] AC-1: **Readiness.** A product spec without a per-AC oracle (or a task
   without a named oracle) is rejected by `hq spec-check`/preflight; the
   per-task acceptance is strict and a missing oracle cannot be green.
-- [ ] AC-2: **Writes and no-delta.** File tools are logged; a round with no
+- [x] AC-2: **Writes and no-delta.** File tools are logged; a round with no
   write and no delta is rejected and escalated (v1 backport or v1 removal); the
   reason and tool log are in `run.json`.
-- [ ] AC-3: **Budget resume.** A task-shape profile exists; a cap after green
+- [x] AC-3: **Budget resume.** A task-shape profile exists; a cap after green
   gates records `resume_ready` and can audit/accept the surviving delta without
   re-implementing or discarding it.
-- [ ] AC-4: **Model capability.** Model-aware crew timeouts; tool/vision probes
+- [x] AC-4: **Model capability.** Model-aware crew timeouts; tool/vision probes
   in preflight; price-row validation; a phase timeout is distinguishable from
   the wall.
-- [ ] AC-5: **Auditor oracle.** The auditor receives the acceptance oracle and
+- [x] AC-5: **Auditor oracle.** The auditor receives the acceptance oracle and
   blocks a PASS whose oracle is missing/not executed (`review_unsupported`).
-- [ ] AC-6: **Live/visual release.** Strict per-task acceptance requires visual
+- [x] AC-6: **Live/visual release.** Strict per-task acceptance requires visual
   regions for design specs; declared live checks must have a live report in the
   release gate.
-- [ ] AC-7: **Path isolation.** A queue `specs_dir` pointing at an archive is
+- [x] AC-7: **Path isolation.** A queue `specs_dir` pointing at an archive is
   rejected; a mass deletion outside the allowlist is a typed stop with an
   archived diff.
-- [ ] AC-8: **Flake gate.** Changed tests are run twice in isolation; a differing
+- [x] AC-8: **Flake gate.** Changed tests are run twice in isolation; a differing
   result is `flaky_test`; e2e selectors/clocks are deterministic.
-- [ ] AC-9: **Manual taxonomy.** Manual records carry a reason code and the
+- [x] AC-9: **Manual taxonomy.** Manual records carry a reason code and the
   report shows the rate; `manual_pending_verification` is visible.
-- [ ] AC-10: **Verification.** Factory suite, ruff and `factory-audit` pass;
+- [x] AC-10: **Verification.** Factory suite, ruff and `factory-audit` pass;
   release notes and the pilot result are recorded; v1 removal is a follow-up
   decision after the pilot.
 
@@ -175,3 +175,5 @@ pilot if v2’s green rate and cost are at least v1’s.
   outcomes only.
 - Path guards can block an intentional archive move; require an explicit
   operator command for archive operations.
+
+**Landed:** released v0.9.0; all tasks checked. AC boxes closed 2026-12-06.

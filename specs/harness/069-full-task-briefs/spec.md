@@ -17,16 +17,16 @@ and the full `brief` (for consumers).
 
 ## Acceptance Criteria
 
-- [ ] AC-1: **Full brief.** `parse_tasks_md` captures the headline and every
+- [x] AC-1: **Full brief.** `parse_tasks_md` captures the headline and every
   indented continuation line, stopping at the next task or a non-indented line.
   One-line tasks are unchanged.
-- [ ] AC-2: **Hash compatibility.** `done.task_hash` hashes the headline, so a
+- [x] AC-2: **Hash compatibility.** `done.task_hash` hashes the headline, so a
   task recorded before this change keeps its exact hash and stays green; a new
   multi-line task hashes only its headline too.
-- [ ] AC-3: **Consumers.** Prompts, `brief_paths`, the task allowlist, the delta
+- [x] AC-3: **Consumers.** Prompts, `brief_paths`, the task allowlist, the delta
   guard and `budget.task_profile` receive the full brief. A 046-style multi-line
   task is classified `frontend`/`multi-file` and its e2e path is visible.
-- [ ] AC-4: **Verification/release.** Factory pytest/ruff/audit, the app's
+- [x] AC-4: **Verification/release.** Factory pytest/ruff/audit, the app's
   `make swarm-test`/`spec-check` after the pin; no done task reopens.
 
 ## Non-goals
@@ -34,3 +34,5 @@ and the full `brief` (for consumers).
 - Changing the task format or the done-ledger schema.
 - Re-hashing existing records or migrating history.
 - Reworking the spec parser beyond tasks.md.
+
+**Landed:** released v0.9.2; all tasks checked. AC boxes closed 2026-12-06.

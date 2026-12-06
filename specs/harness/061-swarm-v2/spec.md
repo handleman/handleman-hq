@@ -148,7 +148,7 @@ but does not change the caps.
 - [x] AC-7: **Evidence & rollout docs.** `evidence.md` records the corpus,
   hypothesis and the evidence-tuned cap recommendation; ADR 0005, the glossary,
   domain model, how-it-works, setup and run-guards describe v2 and the rollback.
-- [ ] AC-8: **Verification.** Unit/integration tests cover selection, model
+- [x] AC-8: **Verification.** Unit/integration tests cover selection, model
   compat, implementer/auditor prompts and builders, harness gate evidence,
   pass/block/escalation rounds, and the absence of planner/QA/verifier calls in
   v2. The factory suite, ruff and `factory-audit` pass; release 0.7.0 is tagged
@@ -161,3 +161,5 @@ tests/test_evidence.py`, then the factory suite, `ruff check .`, and
 `python -m swarm.factory_audit`. Pilot: run 042 T2–T4 through the queue with v2
 on; compare green rate, delta stops, verifier/auditor blocks, cost, tokens and
 wall stops against the v1 baseline.
+
+**Landed:** v2 flow released; all tasks checked. AC boxes closed 2026-12-06.

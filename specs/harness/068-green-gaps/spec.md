@@ -40,19 +40,21 @@ This is a small follow-up, not another program.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: **CLI contract.** A subprocess test runs `hq <verb> …` against a
+- [x] AC-1: **CLI contract.** A subprocess test runs `hq <verb> …` against a
   temporary target and proves that leading options are forwarded and `--help`
   works; a regression like `hq run --spec` fails the factory suite.
-- [ ] AC-2: **Live freshness.** `hq accept --live` fails a report older than
+- [x] AC-2: **Live freshness.** `hq accept --live` fails a report older than
   `SWARM_ACCEPT_LIVE_MAX_AGE_DAYS` (default 7). A report with a `Commit:` line
   fails when the commit is not an ancestor of HEAD or contract-scope source
   changed after it. The app's live report records the commit it tested.
-- [ ] AC-3: **Rescue metric.** `hq report` prints the operator-rescue rate
+- [x] AC-3: **Rescue metric.** `hq report` prints the operator-rescue rate
   (`manual/total`, percentage) and the reason-code groups, including
   `manual_pending_verification`.
-- [ ] AC-4: **Verification.** Factory pytest/ruff/audit are green; the app's
+- [x] AC-4: **Verification.** Factory pytest/ruff/audit are green; the app's
   `make swarm-test`/`hq spec-check --strict` stay green after the pin.
-- [ ] AC-5: **Path-aware delta guard.** A brief naming `e2e/x.spec.ts` resolves
+- [x] AC-5: **Path-aware delta guard.** A brief naming `e2e/x.spec.ts` resolves
   against the contract's `e2e_root` (e.g. `frontend/e2e/x.spec.ts`); it is not a
   false missing deliverable, and a created file at the resolved path satisfies
   the brief. Tests cover the existing and newly-created cases.
+
+**Landed:** released v0.9.1; all tasks checked. AC boxes closed 2026-12-06.

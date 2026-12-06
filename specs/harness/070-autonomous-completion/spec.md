@@ -34,15 +34,17 @@ stops, instead of handing them to an operator.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: **Auto finish.** A per-task cap with green gates and a non-empty
+- [x] AC-1: **Auto finish.** A per-task cap with green gates and a non-empty
   in-scope delta keeps the delta, runs `verify_only` automatically, and commits
   if the audit passes; a failed verify stops without discarding useful work.
-- [ ] AC-2: **Gate timeout retry.** A gate command timing out (`124`) is rerun
+- [x] AC-2: **Gate timeout retry.** A gate command timing out (`124`) is rerun
   once; only a repeated timeout is red. The retry is recorded in run.json.
-- [ ] AC-3: **Phase escalation.** An implementer phase timeout consumes the
+- [x] AC-3: **Phase escalation.** An implementer phase timeout consumes the
   next v2 round on the escalation model; a second timeout (or no wall budget)
   stops with `phase_timeout`.
-- [ ] AC-4: **Metric/readiness.** `hq report` prints hard rescue and
+- [x] AC-4: **Metric/readiness.** `hq report` prints hard rescue and
   verification separately; readiness warns on an oversized task.
-- [ ] AC-5: **Verification/release.** Factory pytest/ruff/audit; app pin and
+- [x] AC-5: **Verification/release.** Factory pytest/ruff/audit; app pin and
   `make swarm-test`/`spec-check`; a cap-after-green regression test.
+
+**Landed:** released v0.9.3; all tasks checked. AC boxes closed 2026-12-06.
