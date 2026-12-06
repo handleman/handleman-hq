@@ -39,9 +39,9 @@ to report on instead of a flat done list.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: The parser reads D/REQ IDs and citations; `hq spec-check` rejects a
+- [x] AC-1: The parser reads D/REQ IDs and citations; `hq spec-check` rejects a
   new spec with a broken decision→requirement→task→check chain.
-- [ ] AC-2: Citation validation reports `spec_citation_missing` for a file or
+- [x] AC-2: Citation validation reports `spec_citation_missing` for a file or
   line that does not exist; it does not guess.
 - [ ] AC-3: `hq trace` renders the chain; `hq status --lanes` reports every
   open task in exactly one lane, with JSON output.

@@ -160,6 +160,13 @@ def check_spec(
         if not test_path.is_file():
             issues.append(Issue(name, "covered_by_missing", f"{ac}: {test} not found"))
 
+    from swarm import trace as _trace
+
+    for finding in _trace.validate(spec_dir, root=root):
+        issues.append(
+            Issue(name, finding.code, finding.detail, severity=finding.severity)
+        )
+
     for task_id, ac_refs, brief in open_tasks:
         for ac in ac_refs:
             if ac not in ac_ids:
