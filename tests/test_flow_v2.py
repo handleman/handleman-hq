@@ -437,3 +437,71 @@ def test_a_phase_timeout_escalates_the_next_round(monkeypatch):
     assert log["roles"] == ["implementer:escalation", "auditor"]
     assert fake.state.implementer["phase_timeouts"] == 1
     assert fake.state.review_verdict == "pass"
+
+
+def test_a_failed_holdout_blocks_green(monkeypatch):
+    from pathlib import Path as _Path
+
+    from swarm import holdout, spec_loader
+
+    monkeypatch.setenv("SWARM_V2_MAX_ROUNDS", "1")
+    monkeypatch.setattr(spec_loader, "resolve_spec_dir", lambda *a, **k: _Path("."))
+    monkeypatch.setattr(
+        holdout,
+        "run_all",
+        lambda *a, **k: {
+            "required": True,
+            "executed": True,
+            "passed": False,
+            "failed": ["health"],
+            "scenarios": [{"name": "health", "kind": "command", "ok": False}],
+        },
+    )
+    fake = _Flow(gates=[{"pytest -q": 0}], outputs=["implemented"], log={"roles": [], "crews": []})
+    _run(fake, monkeypatch)
+    assert fake.state.holdout["failed"] == ["health"]
+    assert "holdout_failed" in fake.state.result
+    assert flow._reason_code("needs_human", {}, fake.state) == "holdout_failed"
+
+
+def test_a_passed_holdout_reaches_the_auditor(monkeypatch):
+    from pathlib import Path as _Path
+
+    from swarm import holdout, spec_loader
+
+    monkeypatch.setattr(spec_loader, "resolve_spec_dir", lambda *a, **k: _Path("."))
+    monkeypatch.setattr(
+        holdout,
+        "run_all",
+        lambda *a, **k: {
+            "required": True,
+            "executed": True,
+            "passed": True,
+            "failed": [],
+            "scenarios": [{"name": "health", "kind": "command", "ok": True}],
+        },
+    )
+    log = {"roles": [], "crews": []}
+    fake = _Flow(gates=[{"pytest -q": 0}], outputs=["implemented", "VERDICT: PASS"], log=log)
+    _run(fake, monkeypatch)
+    assert fake.state.holdout["passed"] is True
+    assert "auditor" in log["roles"]
+
+
+def test_the_audit_context_carries_holdout_evidence(monkeypatch):
+
+    from swarm import spec_loader, verify
+
+    monkeypatch.setattr(spec_loader, "resolve_spec_dir", lambda *a, **k: None)
+    monkeypatch.setattr(verify, "scenario_context", lambda *a, **k: {})
+    monkeypatch.setattr(verify, "render_context", lambda context: "scenario")
+    fake = _Flow(gates=[], outputs=[], log={"roles": [], "crews": []})
+    fake.state.holdout = {
+        "required": True,
+        "executed": True,
+        "passed": True,
+        "scenarios": [{"name": "health", "kind": "command", "ok": True}],
+    }
+    text = flow.SwarmFlow._v2_audit_context(fake, _task(), ["app/x.py"], "gates")
+    assert "HOLDOUT EVIDENCE" in text
+    assert "health (command): PASS" in text

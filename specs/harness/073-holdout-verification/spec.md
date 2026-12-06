@@ -38,12 +38,12 @@ brief’s own test.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A holdout schema/runner covers command, HTTP and browser scenarios
+- [x] AC-1: A holdout schema/runner covers command, HTTP and browser scenarios
   with timeouts and deterministic assertions.
-- [ ] AC-2: A holdout failure blocks green (`holdout_failed`), names the
+- [x] AC-2: A holdout failure blocks green (`holdout_failed`), names the
   scenario and queues a fix task; the implementer cannot waive it.
-- [ ] AC-3: The fresh critic receives no author transcript and can reproduce a
+- [x] AC-3: The fresh critic receives no author transcript and can reproduce a
   claim; an unexecuted declared holdout makes a PASS `review_unsupported`.
-- [ ] AC-4: Tests cover pass/fail/selftest, a missing holdout, and the fresh
+- [x] AC-4: Tests cover pass/fail/selftest, a missing holdout, and the fresh
   context; `--selftest` can make every holdout fail.
-- [ ] AC-5: Verification/release and a pilot on a current product spec.
+- [x] AC-5: Verification/release and a pilot on a current product spec.

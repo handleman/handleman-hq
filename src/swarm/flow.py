@@ -174,6 +174,8 @@ class SwarmState(BaseModel):
     preexisting_dirty_staged: list[str] = []
     # 072: measured-routing decision recorded for this task.
     routing: dict[str, Any] = {}
+    # 073: declared holdout scenarios and their results for this task.
+    holdout: dict[str, Any] = {}
     no_progress: bool = False
     ungrounded_block: bool = False
     # 056: which driver source each phase used (target command vs packaged).
@@ -555,6 +557,9 @@ def _reason_code(status: str, payload: dict[str, Any], state: Any) -> str:
     e2e = getattr(state, "e2e", None) or {}
     if e2e.get("required") and not e2e.get("recorded"):
         return "e2e_missing"
+    holdout = getattr(state, "holdout", None) or {}
+    if holdout.get("required") and not holdout.get("passed"):
+        return "holdout_failed"
     verifier = getattr(state, "verifier", None) or {}
     if verifier.get("unstable"):
         return "verifier_unstable"
@@ -4521,11 +4526,23 @@ class SwarmFlow(Flow[SwarmState]):
                     e2e_block += f"\n- delta: {changed_after}"
                 tail = str(execution.get("tail") or "")[-ev.FAILURE_TAIL_CHARS:]
                 e2e_block += "\n- tail:\n" + (tail or "(no output)")
+        holdout = getattr(self.state, "holdout", None) or {}
+        holdout_block = ""
+        if holdout.get("required"):
+            holdout_block = (
+                "\n\nHOLDOUT EVIDENCE (implementer did not see these):\n"
+                + "\n".join(
+                    f"- {row.get('name')} ({row.get('kind')}): "
+                    f"{'PASS' if row.get('ok') else 'FAIL'}"
+                    for row in holdout.get("scenarios") or []
+                )
+            )
         return (
             "GATE EVIDENCE (recorded by the harness at this delta):\n"
             + (transcript or "(no gate output)")[-12000:]
             + oracle_block
             + (("\n\n" + e2e_block) if e2e_block else "")
+            + holdout_block
             + "\n\nSCENARIO CONTEXT (delta files, referenced ACs, connections):\n"
             + render_context(context)
         )
@@ -4803,8 +4820,25 @@ class SwarmFlow(Flow[SwarmState]):
             self._record_gate_selection("full", gate_commands(), [], gates)
             self._record_best_delta(gates)
             e2e_note = self._v2_e2e_round(changed) if _gates_green(gates) else ""
-
+            holdout_note = ""
             if _gates_green(gates) and not e2e_note:
+                from swarm import holdout as _holdout
+                from swarm.spec_loader import resolve_spec_dir
+
+                try:
+                    spec_path = resolve_spec_dir(REPO_ROOT, self._spec_dir)
+                except (TypeError, OSError):
+                    spec_path = None
+                if spec_path is not None:
+                    self.state.holdout = _holdout.run_all(spec_path, root=REPO_ROOT)
+                    if self.state.holdout.get("required") and not self.state.holdout.get(
+                        "passed"
+                    ):
+                        holdout_note = "holdout_failed: " + ", ".join(
+                            self.state.holdout.get("failed") or []
+                        )
+
+            if _gates_green(gates) and not e2e_note and not holdout_note:
                 auditor["rounds"] += 1
                 context = self._v2_audit_context(task, changed, transcript)
                 _, audit_out = self._kickoff(
@@ -4855,7 +4889,7 @@ class SwarmFlow(Flow[SwarmState]):
                     if not e2e_note
                     else ""
                 )
-                feedback = (e2e_note + "\n\n" + report_text_now).strip()
+                feedback = (e2e_note + "\n" + holdout_note + "\n\n" + report_text_now).strip()
             self.state.fix_rounds += 1
             sig = self._delta_signature()
             if round_no > 1 and sig == last_sig:
@@ -5390,6 +5424,7 @@ class SwarmFlow(Flow[SwarmState]):
             "preexisting_dirty": self.state.preexisting_dirty,
             "preexisting_dirty_staged": self.state.preexisting_dirty_staged,
             "routing": self.state.routing,
+            "holdout": self.state.holdout,
             "evidence_note": self.state.evidence_note
             or ("QA did not run: " + ", ".join(evidence_missing) if evidence_missing else ""),
             "style_autofix": self.state.style_autofix,

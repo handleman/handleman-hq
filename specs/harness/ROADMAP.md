@@ -13,7 +13,6 @@ factory suite as evidence, not queued as product tasks.
 
 | Spec | Idea | Priority |
 | --- | --- | --- |
-| [`073-holdout-verification/`](073-holdout-verification/) | `holdout.toml` scenarios the implementer never sees + fresh-context critic | **1** |
 | [`079-conversation-compaction/`](079-conversation-compaction/) | Deterministic observation masking + handoff for the v2 long loop (research-backed) | **1** |
 | [`074-spec-traceability-and-lanes/`](074-spec-traceability-and-lanes/) | Decision/requirement/task/check trace, citation validation, work-package lanes, retrospective | 2 |
 | [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 2 |
@@ -32,6 +31,9 @@ rules/files, subagents).
 
 
 ## Done
+
+- `[x]` **073 holdout verification** — v0.9.11. command/HTTP/browser
+  holdouts, fail-closed gate, `run.json.holdout`, auditor evidence, selftest.
 
 - `[x]` **072 measured model routing** — v0.9.10. Observe-first table from
   run.json; auto selection wired with restore; `hq route --explain`;
