@@ -33,12 +33,14 @@ content, it must write with `Repo Edit`/`Repo Create` instead of reading more.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: **Budget.** Writer-role read tools stop returning content after the
+- [x] AC-1: **Budget.** Writer-role read tools stop returning content after the
   per-round character budget; a fresh round resets it. `SWARM_ROUND_READ_CHARS`
   overrides the default and `0` disables.
-- [ ] AC-2: **Telemetry.** `run.json.rounds` records `read_chars` and the
+- [x] AC-2: **Telemetry.** `run.json.rounds` records `read_chars` and the
   configured budget; a capped round is visible.
-- [ ] AC-3: **No judgement impact.** Auditor/verifier reads are not blocked;
+- [x] AC-3: **No judgement impact.** Auditor/verifier reads are not blocked;
   tests cover a writer stop and an auditor pass.
-- [ ] AC-4: **Verification/release.** Factory pytest/ruff/audit, app pin,
+- [x] AC-4: **Verification/release.** Factory pytest/ruff/audit, app pin,
   `make swarm-test`/`spec-check`.
+
+**Landed 2026-12-06:** v0.9.4. Writer reads stop at `SWARM_ROUND_READ_CHARS` (300k default); `run.json.rounds` records `read_chars`/`read_budget`; auditor/verifier reads are exempt; tests cover stop/reset/disable/exemption. The app pin is 0.9.9, which includes it.
