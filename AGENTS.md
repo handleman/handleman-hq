@@ -41,17 +41,27 @@ it consumes this package — it does not vendor it.
   labelled `(Recommended)`, `multiple: true` where choices stack — then waits.
   Where the `grilling` skill's numbered-round markdown format says otherwise,
   **this rule wins**.
-- **The queue cannot ask you anything.** Here the queue builds *this* package:
-  `swarm.yaml` points it at `specs/harness/` with scope `src/` + `tests/`. It is
-  unattended CrewAI, so an ambiguous brief produces a guess or a `needs_human`
-  stop hours later — never a question. Settle every decision that shapes a spec
-  through the `question` tool *before* `specs/harness/**` is written: goal, scope,
+- **The factory does not build itself.** `specs/harness/` is control-plane:
+  the outer agent implements those changes **directly in this repo**, with the
+  spec as the hand-off and `pytest`/`ruff`/`factory-audit` as the evidence.
+  The queue skips every harness spec by kind (`_runnable_spec`), so never queue
+  one, never point the queue at `specs/harness`, and never create a target
+  `swarm.yaml` for the factory. The queue is for product repos and
+  `specs/product` only.
+- **Factory fixes stay in the factory.** Do not patch the harness inside a
+  product repo, a vendored `harness/` copy, or an app's queue. Change
+  `handleman-hq`, run its tests, tag the fix, and let products pin the tag.
+- **The queue cannot ask you anything.** It is unattended CrewAI: an ambiguous
+  product brief produces a guess or a `needs_human` stop hours later, not a
+  question. Settle every decision that shapes a spec (product or harness)
+  through the `question` tool *before* `tasks.md` is written: goal, scope,
   non-goals, edge cases, and what each AC will actually check. An ambiguous brief
   is an authoring bug, not the crew's problem; `spec.md` records the answers so the
   run stays explainable.
-- **Spec before code.** Non-trivial changes go through
-  `specs/harness/<NNN>-<name>/` (`spec.md` → `plan.md` → `tasks.md`). Small,
-  isolated fixes may skip the spec.
+- **Spec before code.** Non-trivial harness changes go through
+  `specs/harness/<NNN>-<name>/` (`spec.md` → `plan.md` → `tasks.md`) and are
+  implemented directly by the outer agent. Small, isolated fixes may skip the
+  spec.
 - **E2E builds first.** `frontend` aside — a Playwright run must never serve a
   stale `dist/` (054 AC-1); the global setup enforces it.
 - **Secrets stay out.** `.env`, keys and tokens never enter the tree; the factory
