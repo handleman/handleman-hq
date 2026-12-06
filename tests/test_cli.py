@@ -108,3 +108,17 @@ def test_version_still_works(capsys):
     assert cli.main(["--version"]) == 0
     assert capsys.readouterr().out.startswith("hq ")
 
+
+
+def test_route_forwards_to_routing(monkeypatch):
+    from swarm import cli
+
+    calls: list[tuple[str, list[str]]] = []
+
+    def fake_forward(module: str, args: list[str], *, target=None) -> int:
+        calls.append((module, list(args)))
+        return 0
+
+    monkeypatch.setattr(cli, "_forward", fake_forward)
+    assert cli.main(["route", "--explain", "--json"]) == 0
+    assert calls == [("swarm.routing", ["--explain", "--json"])]

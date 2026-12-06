@@ -81,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         "bench": "swarm.drivers.bench",
         "spec-check": "swarm.readiness",
         "report": "swarm.report",
+        "route": "swarm.routing",
     }
     if argv and argv[0] in forward:
         return _forward(forward[argv[0]], argv[1:], target=Path.cwd())
@@ -98,6 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         ("verify-flake", "run changed tests twice and report flaky_test (067)"),
         ("spec-check", "spec readiness: every AC/task names its oracle (067)"),
         ("report", "the ledger dashboard"),
+        ("route", "measured model routing"),
         ("bench", "the replay benchmark"),
         ("figma", "Figma authorization and token status (057)"),
         ("design", "design cache, checks and brief (057)"),

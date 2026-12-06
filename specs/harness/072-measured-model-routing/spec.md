@@ -43,14 +43,14 @@ static global role.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `routing.py` computes a deterministic table from `run.json`/the
+- [x] AC-1: `routing.py` computes a deterministic table from `run.json`/the
   done ledger: per profile/model green rate, cost per green, p50 seconds and
   sample count.
-- [ ] AC-2: In `auto`, a task selects the cheapest model above the green-rate
+- [x] AC-2: In `auto`, a task selects the cheapest model above the green-rate
   threshold; below the sample minimum it uses the configured model and records
   `cold_start`. No unpriced or unknown-prefix model is ever selected.
-- [ ] AC-3: `hq route --explain` shows the table and why the next task would
+- [x] AC-3: `hq route --explain` shows the table and why the next task would
   choose its model; `run.json.routing` is written for every task.
-- [ ] AC-4: Tests cover a cheap model with a better cost/green, a zero-green
+- [x] AC-4: Tests cover a cheap model with a better cost/green, a zero-green
   model never selected, cold start, epsilon exploration and a missing price row.
-- [ ] AC-5: Verification/release: factory suite, ruff, audit, app pin.
+- [x] AC-5: Verification/release: factory suite, ruff, audit, app pin.

@@ -14,7 +14,6 @@ queue sees it.
 
 | Spec | Idea | Priority |
 | --- | --- | --- |
-| [`072-measured-model-routing/`](072-measured-model-routing/) | Route the implementer by measured green rate/cost per profile; cold-start defaults; `observe` first | **1** |
 | [`073-holdout-verification/`](073-holdout-verification/) | `holdout.toml` scenarios the implementer never sees + fresh-context critic | **2** |
 | [`074-spec-traceability-and-lanes/`](074-spec-traceability-and-lanes/) | Decision/requirement/task/check trace, citation validation, work-package lanes, retrospective | 3 |
 | [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 3 |
@@ -27,6 +26,10 @@ makes it measurable; 075 makes unattended operation safe.
 
 
 ## Done
+
+- `[x]` **072 measured model routing** — v0.9.10. Observe-first table from
+  run.json; auto selection wired with restore; `hq route --explain`;
+  `run.json.routing` recorded.
 
 - `[x]` **064 operator edit attribution** — v0.9.9. Preexisting dirty paths
   and the staged subset are recorded and never reverted; durable

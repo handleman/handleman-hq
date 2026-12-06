@@ -172,6 +172,8 @@ class SwarmState(BaseModel):
     # They belong to the operator/previous work, never to this run.
     preexisting_dirty: list[str] = []
     preexisting_dirty_staged: list[str] = []
+    # 072: measured-routing decision recorded for this task.
+    routing: dict[str, Any] = {}
     no_progress: bool = False
     ungrounded_block: bool = False
     # 056: which driver source each phase used (target command vs packaged).
@@ -1507,6 +1509,7 @@ class SwarmFlow(Flow[SwarmState]):
     def _cleanup(self) -> None:
         # Never kick a crew from a signal/atexit path: see save_run for the
         # run-end restore, where a conflict can be resolved and recorded.
+        self._restore_routing()
         self._restore_stash(allow_crew=False)
         with contextlib.suppress(Exception):
             self._journal.close()
@@ -1518,6 +1521,17 @@ class SwarmFlow(Flow[SwarmState]):
                 pid.unlink()
         except OSError:
             pass
+
+    def _restore_routing(self) -> None:
+        """072: put back the configured implementer model after an auto run."""
+        restore = getattr(self, "_routing_restore", None)
+        if restore is None:
+            return
+        if restore:
+            os.environ["SWARM_IMPLEMENTER_MODEL"] = str(restore)
+        else:
+            os.environ.pop("SWARM_IMPLEMENTER_MODEL", None)
+        self._routing_restore = None
 
     def __del__(self) -> None:
         with contextlib.suppress(Exception):
@@ -4633,6 +4647,21 @@ class SwarmFlow(Flow[SwarmState]):
         self.state.plan_steps = 0
         self._step_paths = []
         self._allow_cache = None
+        # 072: decide the implementer once per task. Observe keeps the
+        # configured model; auto swaps SWARM_IMPLEMENTER_MODEL for the run and
+        # restores it in _cleanup. Escalation stays explicit.
+        from swarm import routing as _routing
+
+        decision = _routing.decide(task.brief, self.state.spec_dir)
+        self.state.routing = decision
+        self._routing_restore = None
+        if (
+            decision.get("mode") == "auto"
+            and decision.get("chosen")
+            and decision.get("chosen") != decision.get("configured")
+        ):
+            self._routing_restore = os.environ.get("SWARM_IMPLEMENTER_MODEL")
+            os.environ["SWARM_IMPLEMENTER_MODEL"] = str(decision["chosen"])
         rounds = env_int("SWARM_V2_MAX_ROUNDS", 3)
         rounds = max(rounds, 1)
         implementer: dict[str, Any] = {
@@ -5187,6 +5216,10 @@ class SwarmFlow(Flow[SwarmState]):
         spec_hash_value = spec_plan_hash(spec_path) if spec_path else ""
         brief = task.brief if task else ""
         ac_refs = list(task.ac_refs) if task else []
+        if not self.state.routing:
+            from swarm import routing
+
+            self.state.routing = routing.decide(brief, self.state.spec_dir)
         scope = _resolve_scope()
         changed = run_delta(self._baseline)
         owned = self._task_owned_dirty(task) if task else {}
@@ -5356,6 +5389,7 @@ class SwarmFlow(Flow[SwarmState]):
             "out_of_scope_reverted": self.state.out_of_scope_reverted,
             "preexisting_dirty": self.state.preexisting_dirty,
             "preexisting_dirty_staged": self.state.preexisting_dirty_staged,
+            "routing": self.state.routing,
             "evidence_note": self.state.evidence_note
             or ("QA did not run: " + ", ".join(evidence_missing) if evidence_missing else ""),
             "style_autofix": self.state.style_autofix,
