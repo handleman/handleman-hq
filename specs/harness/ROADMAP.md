@@ -5,23 +5,29 @@ is the order for the remaining harness work. Update the boxes as work lands.
 
 Status: `[ ]` not started · `[~]` in progress · `[x]` done · `[-]` dropped.
 
-## Proposed — v0.10 (not queued; grill before implementing)
+## Approved — v0.10 (control-plane; implement directly)
 
-Derived from the 2026-12-06 open-source research (dark-factory orchestrators,
-spec-driven workflow tools and coding-agent harnesses). These are proposals,
-not commitments; each needs a grilling round and an approved spec before the
-queue sees it.
+Approved 2026-12-06 after the grilling round. The factory queue skips
+`specs/harness`, so these are implemented directly in the factory with the
+factory suite as evidence, not queued as product tasks.
 
 | Spec | Idea | Priority |
 | --- | --- | --- |
-| [`073-holdout-verification/`](073-holdout-verification/) | `holdout.toml` scenarios the implementer never sees + fresh-context critic | **2** |
-| [`074-spec-traceability-and-lanes/`](074-spec-traceability-and-lanes/) | Decision/requirement/task/check trace, citation validation, work-package lanes, retrospective | 3 |
-| [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 3 |
-| [`076-localization-and-repo-map/`](076-localization-and-repo-map/) | Deterministic localization + repo map to cut exploration after 071 | 4 |
+| [`073-holdout-verification/`](073-holdout-verification/) | `holdout.toml` scenarios the implementer never sees + fresh-context critic | **1** |
+| [`079-conversation-compaction/`](079-conversation-compaction/) | Deterministic observation masking + handoff for the v2 long loop (research-backed) | **1** |
+| [`074-spec-traceability-and-lanes/`](074-spec-traceability-and-lanes/) | Decision/requirement/task/check trace, citation validation, work-package lanes, retrospective | 2 |
+| [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 2 |
+| [`076-localization-and-repo-map/`](076-localization-and-repo-map/) | Deterministic localization + repo map to cut exploration after 071 | 3 |
 
-Order: **072 → 073**, then 074/075 in parallel; 076 is a follow-up to 071 and
-should be measured against one real task. 072/073 target the rescue rate; 074
-makes it measurable; 075 makes unattended operation safe.
+Order: **073 → 079**, then 074/075 in parallel, then 076. 073/079 target
+quality and long-run cost; 074 makes the work measurable; 075 makes unattended
+operation safe; 076 reduces exploration before reads.
+
+Research for 079: SWE-agent history processors (`last_n_observations`),
+JetBrains “The Complexity Trap” (observation masking ≈ LLM summarization at
+~half cost), OpenHands `LLMSummarizingCondenser` (keep head/tail, summarize
+middle), Claude Code/Cursor auto-compaction (structured summary, preserved
+rules/files, subagents).
 
 
 
