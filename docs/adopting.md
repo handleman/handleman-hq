@@ -107,7 +107,7 @@ toolchain.
 Pin the tag. Never install from `main` for a product.
 
 ```bash
-pipx install "git+https://github.com/handleman/handleman-hq@v0.9.5"
+pipx install "git+https://github.com/handleman/handleman-hq@v0.9.6"
 hq --version        # hq 0.9.5
 ```
 
@@ -115,7 +115,7 @@ A private venv works too:
 
 ```bash
 python3.12 -m venv ~/.venvs/hq
-~/.venvs/hq/bin/pip install "git+https://github.com/handleman/handleman-hq@v0.9.5"
+~/.venvs/hq/bin/pip install "git+https://github.com/handleman/handleman-hq@v0.9.6"
 ```
 
 The harness is **not** installed into the product's venv. `swarm.yaml` tells
@@ -231,7 +231,7 @@ end user does not need a source checkout:
 ```bash
 # installed package / no checkout
 curl -fsSL \
-  https://raw.githubusercontent.com/handleman/handleman-hq/v0.9.5/templates/AGENTS.product.md \
+  https://raw.githubusercontent.com/handleman/handleman-hq/v0.9.6/templates/AGENTS.product.md \
   -o AGENTS.md
 
 # or from a source checkout

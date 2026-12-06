@@ -6,7 +6,7 @@ free cloud, or all-local Ollama, chosen entirely by `.env` — and **repo-agnost
 — point it at any checkout with a `swarm.yaml`.
 
 ```bash
-pipx install "git+https://github.com/handleman/handleman-hq@v0.9.5"
+pipx install "git+https://github.com/handleman/handleman-hq@v0.9.6"
 cd your-repo
 hq init                           # writes a starter swarm.yaml
 hq preflight                      # every model id, fallback, key, gate and design cache
@@ -104,10 +104,11 @@ Both write a committed design cache that the run reads offline. See
 
 ## Status
 
-**v0.4.0** — packaged, contract-driven, provider-agnostic (37 providers, strict
+**v0.9.6** — packaged, contract-driven, provider-agnostic (37 providers, strict
 prefixes, key-free probe) and driver-aware: a target declares its e2e/db (and
 optionally acceptance/smoke) as JSON-speaking commands, with the packaged
-implementation as the fallback. The app consumes it.
+implementation as the fallback. The app consumes it. 0.9.6 is docs/template
+only: the start-a-product guide and the target `AGENTS.md` template.
 
 ## Roadmap
 
