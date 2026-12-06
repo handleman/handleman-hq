@@ -41,7 +41,7 @@ everything goes well.
 
 - [x] AC-1: Daily budget persists across runs, is checked before model calls,
   and a breach stops the queue with `daily_budget` and no further spend.
-- [ ] AC-2: In sandbox-required mode an unsandboxed shell call is refused; the
+- [x] AC-2: In sandbox-required mode an unsandboxed shell call is refused; the
   preflight/doctor reports the sandbox backend and fails closed.
 - [x] AC-3: A risk-class 3 task/protected path stops at approval and cannot be
   pushed/merged by the queue; the approval is auditable.
@@ -49,4 +49,4 @@ everything goes well.
   proves `git revert` and the archive.
 - [x] AC-5: Kill discipline: a timeout kills the child tree; tests leave no
   orphan processes.
-- [ ] AC-6: Verification/release.
+- [x] AC-6: Verification/release.

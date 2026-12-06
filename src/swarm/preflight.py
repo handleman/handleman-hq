@@ -880,6 +880,11 @@ def main() -> int:
     # Reuse the crews' factories so a broken factory (not just a broken id) is
     # caught, with the same allow_paid/fallback flags the run uses.
     problems = list(factory_problems())
+    from swarm import sandbox
+
+    print(sandbox.note())
+    if sandbox.required() and not sandbox.inside():
+        problems.append(Problem("sandbox", sandbox.note()))
 
     # One 1-token call per role: a wall fails here, not after the first task.
     if not args.offline:

@@ -59,6 +59,7 @@ COMMON=(
   -w /work
   -e OLLAMA_BASE_URL="$OLLAMA_IN"
   -e HOME=/tmp
+  -e SWARM_SANDBOX=1
   -e PYTHONPATH=/work
   -e GIT_CONFIG_COUNT=1
   -e GIT_CONFIG_KEY_0=safe.directory

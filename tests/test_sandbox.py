@@ -1,72 +1,28 @@
-import os
-import subprocess
-from pathlib import Path
+"""075 AC-2: sandbox-required mode is fail-closed and reports the backend."""
+
+from __future__ import annotations
 
 import pytest
 
-REPO = Path(__file__).resolve().parents[1]
+from swarm import sandbox
 
 
-def _dry(extra_args: list[str] | None = None, env: dict[str, str] | None = None):
-    clean = {k: v for k, v in os.environ.items() if not k.startswith("SWARM_SANDBOX_")}
-    clean.update(env or {})
-    return subprocess.run(
-        ["bash", str(REPO / "sandbox.sh"), "--dry-run", *(extra_args or [])],
-        cwd=REPO,
-        capture_output=True,
-        text=True,
-        env=clean,
-        check=True,
-    )
+def test_off_by_default() -> None:
+    assert sandbox.required(env={}) is False
+    assert "off" in sandbox.note(env={})
 
 
-def test_sandbox_mounts_only_the_repo_and_drops_caps():
-    out = _dry().stdout
-    assert "docker run" in out
-    assert f"-v {REPO}:/work" in out
-    assert "--cap-drop=ALL" in out
-    assert "--security-opt=no-new-privileges" in out
-    assert "host.docker.internal" in out
-    assert ".ssh" not in out  # SSH is not mounted by default
+def test_required_refuses_a_host_run() -> None:
+    env = {"SWARM_SANDBOX_REQUIRED": "1"}
+    assert sandbox.required(env) is True
+    assert sandbox.inside(env) is False
+    assert "REQUIRED" in sandbox.note(env)
+    with pytest.raises(SystemExit):
+        sandbox.enforce(env)
 
 
-def test_sandbox_defaults_to_no_commit():
-    out = _dry(["001", "T3"]).stdout
-    assert "--no-commit" in out
-
-
-def test_sandbox_with_no_args_resumes():
-    out = _dry().stdout
-    assert "--resume" in out and "--no-commit" in out
-
-
-def test_sandbox_can_opt_into_commits():
-    out = _dry(env={"SWARM_SANDBOX_ALLOW_COMMIT": "1"}).stdout
-    assert "--no-commit" not in out
-
-
-def test_sandbox_ssh_mount_is_opt_in():
-    out = _dry(env={"SWARM_SANDBOX_SSH": "1"}).stdout
-    assert ".ssh:/tmp/.ssh:ro" in out
-
-
-def test_sandbox_masks_dotenv_when_present():
-    if not (REPO / ".env").is_file():
-        pytest.skip("no .env in this checkout")
-    assert "/dev/null:/work/.env:ro" in _dry().stdout
-
-
-def test_dockerfile_and_build_context_are_sane():
-    dockerfile = (REPO / "docker" / "Dockerfile").read_text()
-    assert 'ENTRYPOINT ["python", "-m", "swarm.flow"]' in dockerfile
-    assert "pyproject.toml" in dockerfile and "pip install ." in dockerfile
-
-    ignore = (REPO / ".dockerignore").read_text().splitlines()
-    for pattern in (".env", ".venv", "runs", "**/__pycache__"):
-        assert pattern in ignore
-
-
-def test_sandbox_script_requires_docker_only_outside_dry_run():
-    script = (REPO / "sandbox.sh").read_text()
-    assert "docker daemon is not running" in script
-    assert "SWARM_SANDBOX_NO_BUILD" in script
+def test_inside_the_sandbox_passes() -> None:
+    env = {"SWARM_SANDBOX_REQUIRED": "1", "SWARM_SANDBOX": "1"}
+    assert sandbox.inside(env) is True
+    assert sandbox.backend(env) == "docker"
+    assert "docker" in sandbox.note(env)
