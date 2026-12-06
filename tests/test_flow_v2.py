@@ -140,6 +140,11 @@ class _Flow:
     def _v2_delta_feedback(self, record):
         return flow.SwarmFlow._v2_delta_feedback(self, record)
 
+    def _compact_v2_feedback(self, feedback, task, changed, gates, round_no):
+        return flow.SwarmFlow._compact_v2_feedback(
+            self, feedback, task, changed, gates, round_no
+        )
+
     def _oracle_unsupported(self, task, changed, transcript):
         from swarm import oracle
 
@@ -505,3 +510,50 @@ def test_the_audit_context_carries_holdout_evidence(monkeypatch):
     text = flow.SwarmFlow._v2_audit_context(fake, _task(), ["app/x.py"], "gates")
     assert "HOLDOUT EVIDENCE" in text
     assert "health (command): PASS" in text
+
+
+def test_v2_masks_long_feedback(monkeypatch, tmp_path):
+    monkeypatch.setenv("SWARM_V2_MAX_ROUNDS", "2")
+    monkeypatch.setenv("SWARM_COMPACT_V2", "mask")
+    monkeypatch.setenv("SWARM_COMPACT_AT_CHARS", "50")
+    fake = _Flow(
+        gates=[{"pytest -q": 1}, {"pytest -q": 1}],
+        outputs=["implemented", "implemented"],
+        log={"roles": [], "crews": []},
+    )
+    fake.run_dir = str(tmp_path)
+    _run(fake, monkeypatch)
+    record = fake.state.compaction_v2
+    assert record["mode"] == "mask"
+    assert record["after_chars"] < record["before_chars"]
+    assert (tmp_path / "context" / "feedback-1.txt").is_file()
+
+
+def test_v2_handoff_writes_work_state(monkeypatch, tmp_path):
+    monkeypatch.setenv("SWARM_V2_MAX_ROUNDS", "2")
+    monkeypatch.setenv("SWARM_COMPACT_V2", "handoff")
+    monkeypatch.setenv("SWARM_COMPACT_AT_CHARS", "50")
+    fake = _Flow(
+        gates=[{"pytest -q": 1}, {"pytest -q": 1}],
+        outputs=["implemented", "implemented"],
+        log={"roles": [], "crews": []},
+    )
+    fake.run_dir = str(tmp_path)
+    _run(fake, monkeypatch)
+    assert fake.state.compaction_v2["mode"] == "handoff"
+    assert (tmp_path / "context" / "handoff.md").is_file()
+    assert "Work state" in (tmp_path / "context" / "handoff.md").read_text()
+
+
+def test_v2_compaction_off_is_unchanged(monkeypatch, tmp_path):
+    monkeypatch.setenv("SWARM_V2_MAX_ROUNDS", "2")
+    monkeypatch.setenv("SWARM_COMPACT_V2", "off")
+    monkeypatch.setenv("SWARM_COMPACT_AT_CHARS", "50")
+    fake = _Flow(
+        gates=[{"pytest -q": 1}, {"pytest -q": 1}],
+        outputs=["implemented", "implemented"],
+        log={"roles": [], "crews": []},
+    )
+    fake.run_dir = str(tmp_path)
+    _run(fake, monkeypatch)
+    assert fake.state.compaction_v2 == {}

@@ -75,15 +75,15 @@ structured handoff or an optional model summary.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: `mask` triggers at the configured budget, keeps the stable prefix +
+- [x] AC-1: `mask` triggers at the configured budget, keeps the stable prefix +
   last N observations, and replaces older observations with a digest + path.
   Gate/holdout evidence and the current failing command/test are never masked.
-- [ ] AC-2: `handoff` starts a fresh implementer with the structured work state
+- [x] AC-2: `handoff` starts a fresh implementer with the structured work state
   and recent observations; `context/handoff-N.md` is written and a critic gets
   no author transcript.
-- [ ] AC-3: `run.json.compaction_v2` records mode/trigger/before/after/kept/
+- [x] AC-3: `run.json.compaction_v2` records mode/trigger/before/after/kept/
   masked/handoff/summary; masking is deterministic and cache-aware (polling).
-- [ ] AC-4: Tests cover mask/handoff/off, the trigger, evidence retention, the
+- [x] AC-4: Tests cover mask/handoff/off, the trigger, evidence retention, the
   no-transcript rule, deterministic output and a missing/empty context.
 - [ ] AC-5: Full factory suite/ruff/audit, an A/B on one app task with
   tokens/cost/green, release and app pin.

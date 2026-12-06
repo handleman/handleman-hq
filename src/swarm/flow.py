@@ -178,6 +178,8 @@ class SwarmState(BaseModel):
     holdout: dict[str, Any] = {}
     # 075: rolling 24h spend snapshot for the run record.
     spend: dict[str, Any] = {}
+    # 079: v2 conversation compaction record.
+    compaction_v2: dict[str, Any] = {}
     # 074: work-package lane for the run record.
     lane: str = ""
     no_progress: bool = False
@@ -4609,6 +4611,61 @@ class SwarmFlow(Flow[SwarmState]):
             + render_context(context)
         )
 
+    def _compact_v2_feedback(
+        self,
+        feedback: str,
+        task: Any,
+        changed: list[str],
+        gates: dict[str, int],
+        round_no: int,
+    ) -> str:
+        """079: mask or hand off the rejected round before the next one."""
+        import os
+
+        mode = os.getenv("SWARM_COMPACT_V2", "mask").strip().lower()
+        if mode in {"0", "off", "false", "no"} or not feedback:
+            return feedback
+        try:
+            limit = int(os.getenv("SWARM_COMPACT_AT_CHARS", "6000"))
+        except ValueError:
+            limit = 6000
+        if len(feedback) <= limit:
+            return feedback
+        from swarm import context_compact
+
+        run_dir = Path(self.run_dir)
+        before = len(feedback)
+        if mode == "handoff":
+            text = context_compact.handoff(
+                goal=str(getattr(task, "brief", "") or ""),
+                acs=[f"{ac}" for ac in getattr(task, "ac_refs", ()) or ()],
+                changed=list(changed),
+                checks=[f"{command}: exit={code}" for command, code in gates.items()],
+                failing=feedback[:limit],
+                next_step="Fix the failing evidence, land the change, and prove it.",
+                run_dir=run_dir,
+            )
+            path = "context/handoff.md"
+        else:
+            path = f"context/feedback-{round_no}.txt"
+            target = run_dir / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(feedback, encoding="utf-8")
+            text = (
+                feedback[:limit]
+                + f"\n[feedback masked: {before} chars; full: {path}]"
+            )
+        self.state.compaction_v2 = {
+            "mode": mode,
+            "round": round_no,
+            "before_chars": before,
+            "after_chars": len(text),
+            "trigger": "feedback_chars",
+            "limit": limit,
+            "path": path,
+        }
+        return text
+
     def _v2_delta_feedback(self, record: dict[str, Any]) -> str:
         """The retry message for a round that landed nothing.
 
@@ -4952,6 +5009,10 @@ class SwarmFlow(Flow[SwarmState]):
                     else ""
                 )
                 feedback = (e2e_note + "\n" + holdout_note + "\n\n" + report_text_now).strip()
+            if feedback:
+                feedback = self._compact_v2_feedback(
+                    feedback, task, changed, gates, round_no
+                )
             self.state.fix_rounds += 1
             sig = self._delta_signature()
             if round_no > 1 and sig == last_sig:
@@ -5495,6 +5556,7 @@ class SwarmFlow(Flow[SwarmState]):
             "holdout": self.state.holdout,
             "spend": self.state.spend,
             "lane": self.state.lane,
+            "compaction_v2": self.state.compaction_v2,
             "evidence_note": self.state.evidence_note
             or ("QA did not run: " + ", ".join(evidence_missing) if evidence_missing else ""),
             "style_autofix": self.state.style_autofix,
