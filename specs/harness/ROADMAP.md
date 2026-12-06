@@ -20,7 +20,6 @@ queue sees it.
 | [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 3 |
 | [`076-localization-and-repo-map/`](076-localization-and-repo-map/) | Deterministic localization + repo map to cut exploration after 071 | 4 |
 | [`077-cli-flag-forwarding/`](077-cli-flag-forwarding/) | Forward `hq <verb> --flag` to the child module; `preflight --probe-tools` is rejected by the parent parser | 2 (bug) |
-| [`078-e2e-oracle-evidence/`](078-e2e-oracle-evidence/) | Put the recorded e2e execution into the auditor's evidence; a green browser oracle currently blocks as "no recorded run" | 1 (bug) |
 
 Order: **072 → 073**, then 074/075 in parallel; 076 is a follow-up to 071 and
 should be measured against one real task. 072/073 target the rescue rate; 074
@@ -31,13 +30,12 @@ the module form (`python -m swarm.preflight --probe-tools`) works, but
 `hq preflight --probe-tools` fails in the parent parser. It is independent of
 072–076 and should land before the guide's workaround is removed.
 
-`078` blocks a real task now: 047 T1 passed the full browser suite (40/40,
-`run.json.e2e.current=true`) but the auditor was only given the static gate
-transcript, so it blocked for "no recorded Playwright run". This is the first
-bug to fix before resuming the app queue.
-
 
 ## Done
+
+- `[x]` **078 e2e oracle evidence** — v0.9.7. The auditor now receives the
+  current e2e execution and accepts it as a browser-spec oracle; stale, missing
+  and red runs still block. 047 T1 went green (e2e 40/40, auditor PASS).
 
 - `[x]` **048 packaging → release** — `src/swarm/`, `hq` CLI, `swarm.yaml`
   contract, drivers boundary, `runs_dir`; releases **v0.2.0 → v0.3.5**.

@@ -39,15 +39,15 @@ evidence channel was incomplete.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: The auditor context includes a current e2e execution (argv, exit,
+- [x] AC-1: The auditor context includes a current e2e execution (argv, exit,
   `current`, bounded tail) when the task required the browser suite.
-- [ ] AC-2: A `covered_by` Playwright oracle with `e2e.exit == 0` and
+- [x] AC-2: A `covered_by` Playwright oracle with `e2e.exit == 0` and
   `current == true` can receive a PASS; a stale or missing e2e record still
   blocks with a typed reason (`e2e_stale`/`e2e_missing`).
-- [ ] AC-3: A unit-test `covered_by` oracle still uses the changed-file or gate
+- [x] AC-3: A unit-test `covered_by` oracle still uses the changed-file or gate
   transcript evidence and is not falsely blocked.
-- [ ] AC-4: Tests cover current-green, stale, missing and unit-test cases
+- [x] AC-4: Tests cover current-green, stale, missing and unit-test cases
   without running a browser.
-- [ ] AC-5: Verification/release: factory suite, ruff, audit; a tag; the app
+- [x] AC-5: Verification/release: factory suite, ruff, audit; a tag; the app
   pin; then re-run `047 T1 --verify-only` and confirm the e2e evidence reaches
   the auditor.
