@@ -788,6 +788,41 @@ VALIDATORS = {
 }
 
 
+def run_with_timeout(
+    argv: list[str],
+    *,
+    cwd: Path | str,
+    env: dict[str, str],
+    timeout: float,
+) -> subprocess.CompletedProcess[str]:
+    """075 AC-5: run in its own process group and kill the whole tree on timeout."""
+    import signal
+
+    proc = subprocess.Popen(
+        argv,
+        shell=False,
+        cwd=str(cwd),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        start_new_session=True,
+    )
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            proc.kill()
+        try:
+            proc.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        raise
+    return subprocess.CompletedProcess(argv, proc.returncode, out, err)
+
+
 class ShellTool(BaseTool):
     name: str = "Guarded Shell"
     description: str = (
@@ -873,15 +908,11 @@ class ShellTool(BaseTool):
                 [str(REPO_ROOT), env.get("PYTHONPATH", "")]
             )
             started = time.monotonic()
-            p = subprocess.run(
+            p = run_with_timeout(
                 argv,
-                shell=False,
                 cwd=REPO_ROOT,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
                 env=env,
-                check=False,
+                timeout=timeout,
             )
         except subprocess.TimeoutExpired:
             self._log_execution(argv, 124, f"timeout after {timeout}s", time.monotonic())

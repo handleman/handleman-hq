@@ -47,6 +47,6 @@ everything goes well.
   pushed/merged by the queue; the approval is auditable.
 - [x] AC-4: Failure cleanup never discards staged/operator work; a rollback test
   proves `git revert` and the archive.
-- [ ] AC-5: Kill discipline: a timeout kills the child tree; tests leave no
+- [x] AC-5: Kill discipline: a timeout kills the child tree; tests leave no
   orphan processes.
 - [ ] AC-6: Verification/release.
