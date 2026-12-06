@@ -4,7 +4,7 @@
   `run.json.spend`; tests in `tests/test_spend.py`.
 - [ ] T2 (AC-2): Add `src/swarm/sandbox.py` and the required-mode refusal;
   tests in `tests/test_sandbox.py`/`tests/test_preflight.py`.
-- [ ] T3 (AC-3): Force approval for risk class 3/protected paths and block the
+- [x] T3 (AC-3): Force approval for risk class 3/protected paths and block the
   push; tests in `tests/test_guards.py`/`tests/test_flow.py`.
 - [ ] T4 (AC-4): Replace destructive cleanup with archive + `git revert`; tests
   in `tests/test_hardening_053.py`.
@@ -12,3 +12,5 @@
 - [ ] T6 (AC-6): Run `pytest -q`, `ruff check .` and `make factory-audit`, then release/pin.
 
 **Green 2026-12-06:** `swarm/spend.py` persists a rolling-24h ledger in the runs dir; `_check_budget` checks it before the next model call and stops with `daily_budget`; default `$25/day` (fail-closed), `0` disables; local free runs bypass it; `run.json.spend` records the snapshot. Tests cover prune/persistence/limit/disable. Factory 1098 passed, 9 skipped; ruff/audit clean. T2–T6 remain.
+
+**Green 2026-12-06:** class 3/protected deltas set `approval_required` before the commit and hold at `awaiting_approval`; `SWARM_RISK_APPROVAL=0` opts out; tests cover class 3 vs class 1. Factory 1107 passed, 9 skipped; ruff/audit clean. T2/T4/T5/T6 remain.

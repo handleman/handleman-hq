@@ -17,6 +17,9 @@ _MODEL_DEFAULTS = {
     "SWARM_SENIOR_MODEL": "ollama/qwen3.5:9b",
     "OLLAMA_BASE_URL": "http://localhost:11434",
     "SWARM_ALLOW_PAID": "0",
+    # 075: policy tests set this explicitly; the mechanics tests run the
+    # pre-policy commit path so they stay focused.
+    "SWARM_RISK_APPROVAL": "0",
 }
 _KEY_DEFAULTS = {
     "OPENROUTER_API_KEY": "test-openrouter-key",

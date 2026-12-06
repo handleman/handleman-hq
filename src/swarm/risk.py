@@ -63,6 +63,18 @@ def label(cls: int) -> str:
 
 
 def record(changed: list[str], brief: str = "") -> dict[str, Any]:
-    """The risk label this run carries in `run.json.risk` (telemetry only)."""
+    """The risk label this run carries in `run.json.risk`."""
     cls = classify(changed, brief)
     return {"class": cls, "label": label(cls)}
+
+
+def requires_approval(
+    changed: list[str], brief: str = "", env: dict[str, str] | None = None
+) -> bool:
+    """075: class 3/protected work must be approved before the queue commits."""
+    import os
+
+    source = os.environ if env is None else env
+    if str(source.get("SWARM_RISK_APPROVAL", "1")).strip().lower() in {"0", "false", "no"}:
+        return False
+    return classify(changed, brief) == 3

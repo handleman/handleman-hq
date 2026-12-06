@@ -43,7 +43,7 @@ everything goes well.
   and a breach stops the queue with `daily_budget` and no further spend.
 - [ ] AC-2: In sandbox-required mode an unsandboxed shell call is refused; the
   preflight/doctor reports the sandbox backend and fails closed.
-- [ ] AC-3: A risk-class 3 task/protected path stops at approval and cannot be
+- [x] AC-3: A risk-class 3 task/protected path stops at approval and cannot be
   pushed/merged by the queue; the approval is auditable.
 - [ ] AC-4: Failure cleanup never discards staged/operator work; a rollback test
   proves `git revert` and the archive.

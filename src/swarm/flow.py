@@ -5510,6 +5510,14 @@ class SwarmFlow(Flow[SwarmState]):
         # 024: the label is telemetry, not a gate — recorded for every run,
         # green or not, so the escape rate knows what kind of change it was.
         payload["risk"] = risk.record(changed=changed, brief=brief)
+        if risk.requires_approval(changed, brief):
+            # 075 AC-3: a class 3/protected delta is held before the commit.
+            self._require_approval = True
+            self.state.approval_required = True
+            payload["approval_required"] = True
+            payload["risk_approval"] = (
+                "class 3/protected path requires approval before merge"
+            )
         if status == "green":
             if self.state.review_verdict != "pass":
                 status = "needs_human"
