@@ -806,13 +806,18 @@ def test_branch_push_failure_keeps_work_and_untouched_base(monkeypatch, app_cont
     assert ["merge", "--no-ff", "swarm/001-example-app-T2", "-m", "merge: swarm 001-example-app-T2 green"] not in flat
 
 
-def test_base_push_failure_rolls_back_merge(monkeypatch, app_contract):
+def test_base_push_failure_uses_the_rollback_callback(monkeypatch, app_contract):
     calls = _merge_git(monkeypatch, base_push_rc=1)
-    rec = _commit_changes("001", "T2", "do things", paths=["app/x.py"])
+    seen: list[str] = []
+    rec = _commit_changes(
+        "001", "T2", "do things", paths=["app/x.py"],
+        rollback=lambda sha: seen.append(sha) or "archived rollback",
+    )
     assert rec["ok"] == "0"
     assert rec["push"].startswith("failed (merge not pushed)")
-    assert "reset main to abc123de" in rec["rollback"]
-    assert ["reset", "--hard", "abc123def"] in [c[1:] for c in calls]
+    assert seen == ["abc123def"]
+    assert rec["rollback"] == "archived rollback"
+    assert ["reset", "--hard", "abc123def"] not in [c[1:] for c in calls]
 
 
 def test_push_falls_back_to_a_working_ssh_transport(monkeypatch):

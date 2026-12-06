@@ -703,6 +703,7 @@ def _commit_changes(
     run_id: str = "",
     allow_empty: bool = False,
     resolver: Callable[[list[str]], tuple[bool, str]] | None = None,
+    rollback: Callable[[str], str] | None = None,
 ) -> dict[str, str]:
     """Commit + push only the run-delta paths that are in scope.
 
@@ -854,8 +855,11 @@ def _commit_changes(
     if rc != 0:
         rec["push"] = f"failed (merge not pushed): {out}"
         if pre_sha:
-            _git(["reset", "--hard", pre_sha])
-            rec["rollback"] = f"reset {base} to {pre_sha[:8]}; branch {branch} kept"
+            rec["rollback"] = (
+                rollback(pre_sha)
+                if rollback is not None
+                else f"kept local merge at {pre_sha[:8]}"
+            )
         return rec
     rec["ok"] = "1"
     if os.getenv("SWARM_DELETE_MERGED_BRANCH", "0") == "1":
@@ -2936,6 +2940,7 @@ class SwarmFlow(Flow[SwarmState]):
             run_id=self.run_dir.name,
             allow_empty=allow_empty,
             resolver=self._resolve_conflict,
+            rollback=self._rollback_merge,
         )
         if _journal is not None:
             _journal.record_effect(effect_key, self.run_dir.name, "commit", record)
@@ -3134,6 +3139,40 @@ class SwarmFlow(Flow[SwarmState]):
         if failed:
             return False, f"conflict merge failed gates: {'; '.join(failed)}"
         return True, f"crew resolved; gates: {len(gates)}/{len(gates)} green"
+
+    def _rollback_merge(self, pre_sha: str) -> str:
+        """075 AC-4: archive the merge diff and keep operator work.
+
+        Never `reset --hard`: a failed merge must not discard an operator's
+        uncommitted files. `reset --keep` refuses rather than clobbering them.
+        """
+        import json as _json
+
+        archive = self.run_dir / "rollback"
+        try:
+            archive.mkdir(parents=True, exist_ok=True)
+            _rc, diff = _git(["diff", "--binary", pre_sha])
+            (archive / "merge.patch").write_text(diff, encoding="utf-8")
+        except OSError:
+            pass
+        rc, out = _git(["reset", "--keep", pre_sha])
+        record = {
+            "pre_sha": pre_sha,
+            "reset": "keep" if rc == 0 else "refused",
+            "archive": "rollback/merge.patch",
+            "detail": out.strip()[:300],
+        }
+        try:
+            (archive / "rollback.json").write_text(
+                _json.dumps(record, indent=1), encoding="utf-8"
+            )
+        except OSError:
+            pass
+        return (
+            f"archived rollback/merge.patch; reset --keep {pre_sha[:8]}"
+            if rc == 0
+            else f"kept merge; reset --keep refused: {out.strip()[:200]}"
+        )
 
     def _revert_paths(self, paths: list[str], *, reason: str = "paths") -> list[str]:
         """Archive then undo specific paths; returns the ones actually reverted.

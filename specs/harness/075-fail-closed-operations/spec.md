@@ -45,7 +45,7 @@ everything goes well.
   preflight/doctor reports the sandbox backend and fails closed.
 - [x] AC-3: A risk-class 3 task/protected path stops at approval and cannot be
   pushed/merged by the queue; the approval is auditable.
-- [ ] AC-4: Failure cleanup never discards staged/operator work; a rollback test
+- [x] AC-4: Failure cleanup never discards staged/operator work; a rollback test
   proves `git revert` and the archive.
 - [ ] AC-5: Kill discipline: a timeout kills the child tree; tests leave no
   orphan processes.
