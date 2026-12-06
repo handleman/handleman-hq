@@ -37,7 +37,7 @@ _VISUAL_RE = re.compile(
     re.IGNORECASE,
 )
 _FRONTEND_RE = re.compile(
-    r"(\bfrontend/|\bsrc/lib/|\.svelte\b|\bApp\.svelte\b|\bcomponents?\b)",
+    r"(\b(?:src|ui|lib)/|\.svelte\b|\bApp\.svelte\b|\bcomponents?\b)",
     re.IGNORECASE,
 )
 _PATH_RE = re.compile(

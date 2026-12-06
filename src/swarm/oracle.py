@@ -29,8 +29,7 @@ from swarm.drivers.acceptance import (
 )
 
 _TEST_PATH_RE = re.compile(
-    r"(?<![\w./-])((?:tests?|e2e)/[\w./-]+\.(?:py|ts|tsx|js|mjs)|"
-    r"frontend/e2e/[\w./-]+\.(?:ts|tsx|js|mjs))"
+    r"(?<![\w./-])((?:[\w.-]+/)*(?:tests?|e2e)/[\w./-]+\.(?:py|ts|tsx|js|mjs))"
 )
 
 

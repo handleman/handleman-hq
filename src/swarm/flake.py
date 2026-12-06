@@ -56,24 +56,33 @@ def changed_test_files(changed: Iterable[str]) -> list[str]:
 
 
 def command_for(path: str, root: Path | str) -> list[str]:
-    """The narrowest command that runs one changed test file."""
+    """The narrowest command that runs one changed test file.
+
+    The package prefix and browser-spec root come from the target contract, not
+    a hardcoded `frontend/` (065 AC-6).
+    """
+    from swarm import contract
+
     root = Path(root)
+    current = contract.current()
+    prefix = current.lock_dir or current.e2e_root or "."
+    e2e_prefix = current.e2e_prefix() or "e2e"
     normalized = str(path).replace("\\", "/")
     if normalized.endswith(".py"):
         return [sys.executable, "-m", "pytest", normalized, "-q"]
-    if ".spec." in normalized and (root / "frontend").is_dir():
+    if ".spec." in normalized and (root / prefix).is_dir():
         return [
             "npm",
             "--prefix",
-            "frontend",
+            prefix,
             "run",
             "test:e2e",
             "--",
-            normalized.removeprefix("frontend/"),
+            normalized.removeprefix(e2e_prefix + "/"),
         ]
-    rel = normalized.removeprefix("frontend/")
-    if (root / "frontend").is_dir():
-        return ["npm", "--prefix", "frontend", "test", "--", "--run", rel]
+    rel = normalized.removeprefix(prefix + "/")
+    if (root / prefix).is_dir():
+        return ["npm", "--prefix", prefix, "test", "--", "--run", rel]
     return ["npx", "vitest", "run", rel]
 
 

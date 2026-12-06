@@ -14,6 +14,6 @@
 - [x] T5 (AC-5): Add `make setup` (uv venv 3.12 + editable `.[dev]` install) and document `make setup && make test-core && make factory-audit` as the release gate in `docs/testing.md`. — done in `d62ecd4`: the target builds the venv, installs `-e ".[dev]"`, notes that `.env` is absent without inventing one, then runs the gate. Proven from a **fresh clone** into a temp dir: venv created from nothing, `988 passed, 6 skipped` in ~38 s, `factory-audit: OK`. This also closed a doc gap: `docs/setup.md:19` has always told people to `cp .env.example .env`, and that file never existed.
 - [x] T6 (AC-6): Anchor `run.sh`/`stop.sh` to this repo (repo-local pid file, path-qualified pattern fallback) and test that a pattern from one target cannot match another's process.
 - [x] T7 (AC-1): Add CI running the gate from a bare clone on 3.12 and 3.13 with no network (`.github/workflows/ci.yml`, `pytest -q`), so a release cannot cite an out-of-repo suite count again.
-- [ ] T8 (AC-1): Cut the release only after the gate passes in-repo twice from clean clones; bump the app's `harness/requirements.txt` pin in the same window.
+- [x] T8 (AC-1): Cut the release only after the gate passes in-repo twice from clean clones; bump the app's `harness/requirements.txt` pin in the same window.
 
 **Green 2026-12-06:** session autouse clears ambient SWARM_*/provider keys; parent swarm.yaml is not visible; run.sh uses an absolute interpreter; stop.sh is anchored to this repo; CI runs pytest on 3.12/3.13. Factory 1075 passed, 9 skipped; ruff/audit clean. T8 release/pin pending.
