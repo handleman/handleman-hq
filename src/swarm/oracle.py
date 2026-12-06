@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 from swarm.drivers.acceptance import (
     load_checks,
@@ -75,7 +76,7 @@ def declared(spec_dir: Path, ac_refs: list[str]) -> list[dict[str, str]]:
     return out
 
 
-def render(spec_dir: Path, ac_refs: list[str], brief: str = "") -> str:
+def render(spec_dir: Path, ac_refs: list[str], brief: str = "", e2e: dict[str, Any] | None = None) -> str:
     """The auditor-facing block: declarations + the brief's named test paths."""
     lines = ["ACCEPTANCE ORACLE (declared by the spec):"]
     entries = declared(spec_dir, ac_refs)
@@ -88,11 +89,54 @@ def render(spec_dir: Path, ac_refs: list[str], brief: str = "") -> str:
     brief_tests = sorted(set(_TEST_PATH_RE.findall(brief or "")))
     if brief_tests:
         lines.append("- named by the brief: " + ", ".join(brief_tests))
+    if _e2e_current(e2e):
+        lines.append(
+            "- e2e: current recorded execution (exit 0) — satisfies a "
+            "browser-spec oracle; do not demand a second run"
+        )
     lines.append(
-        "A PASS requires the per-task oracle above to have run; check-only and "
-        "live entries are release-level and do not need a per-task run."
+        "A PASS requires the per-task oracle above to have run; a current "
+        "recorded e2e execution (exit 0) is that run for a browser-spec "
+        "covered_by. check-only and live entries are release-level and do not "
+        "need a per-task run."
     )
     return "\n".join(lines)
+
+
+def _e2e_current(e2e: dict[str, Any] | None) -> bool:
+    """A recorded browser run at the current delta that passed."""
+    return bool(
+        e2e
+        and e2e.get("recorded")
+        and e2e.get("current")
+        and e2e.get("exit") == 0
+    )
+
+
+def _is_browser_spec(path: str) -> bool:
+    """A Playwright-style e2e spec (not a unit test)."""
+    return "/e2e/" in f"/{path}" or path.endswith(
+        (".spec.ts", ".spec.tsx", ".spec.js", ".spec.mjs")
+    )
+
+
+def render_e2e(e2e: dict[str, Any] | None) -> str:
+    """The recorded browser-suite execution, for the auditor's evidence block."""
+    if not e2e or not e2e.get("required"):
+        return ""
+    if _e2e_current(e2e):
+        argv = " ".join(str(part) for part in (e2e.get("argv") or []))
+        lines = [
+            "E2E EVIDENCE (recorded by the harness at this delta):",
+            f"- argv: {argv or '(driver)'}",
+            f"- exit: {e2e.get('exit')}",
+            "- current: true",
+        ]
+        if e2e.get("at"):
+            lines.append(f"- recorded_at: {e2e['at']}")
+        return "\n".join(lines)
+    note = e2e.get("note") or "no current browser-suite execution"
+    return "E2E EVIDENCE (not current):\n- " + note
 
 
 def unsupported_reason(
@@ -101,18 +145,28 @@ def unsupported_reason(
     ac_refs: list[str],
     changed: list[str],
     transcript: str,
+    e2e: dict[str, Any] | None = None,
 ) -> str:
     """Return why a PASS is unsupported, or '' when the named oracle ran."""
     evidence = "\n".join([*changed, transcript or ""])
+    e2e_ok = _e2e_current(e2e)
+
+    def supported(test: str) -> bool:
+        # A current green browser-suite run executes every e2e spec; the path
+        # itself need not appear in the delta or the static gate transcript.
+        if test in evidence:
+            return True
+        return e2e_ok and _is_browser_spec(test)
+
     missing: list[str] = []
     for entry in declared(spec_dir, ac_refs):
         if entry["kind"] != "covered_by":
             continue
         test = entry["target"]
-        if test and test not in evidence:
+        if test and not supported(test):
             missing.append(f"{entry['ac']} covered_by {test}")
     for test in sorted(set(_TEST_PATH_RE.findall(brief or ""))):
-        if test not in evidence:
+        if not supported(test):
             missing.append(f"brief oracle {test}")
     if not missing:
         return ""

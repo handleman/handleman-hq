@@ -4431,19 +4431,25 @@ class SwarmFlow(Flow[SwarmState]):
         from swarm.verify import render_context, scenario_context
 
         context = scenario_context(REPO_ROOT, self._spec_dir, task, changed)
+        e2e_state = getattr(self.state, "e2e", None)
         oracle_block = ""
         spec_path = resolve_spec_dir(REPO_ROOT, self._spec_dir)
         if spec_path is not None:
             oracle_block = (
                 "\n\n"
                 + oracle.render(
-                    spec_path, list(getattr(task, "ac_refs", ()) or ()), task.brief
+                    spec_path,
+                    list(getattr(task, "ac_refs", ()) or ()),
+                    task.brief,
+                    e2e_state,
                 )
             )
+        e2e_block = oracle.render_e2e(e2e_state)
         return (
             "GATE EVIDENCE (recorded by the harness at this delta):\n"
             + (transcript or "(no gate output)")[-12000:]
             + oracle_block
+            + (("\n\n" + e2e_block) if e2e_block else "")
             + "\n\nSCENARIO CONTEXT (delta files, referenced ACs, connections):\n"
             + render_context(context)
         )
@@ -4542,6 +4548,7 @@ class SwarmFlow(Flow[SwarmState]):
             list(getattr(task, "ac_refs", ()) or ()),
             changed,
             transcript,
+            getattr(self.state, "e2e", None),
         )
 
     def _run_crew_v2(self, task: Any) -> str:

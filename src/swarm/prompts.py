@@ -786,6 +786,8 @@ def auditor_prompt(task: SpecTask, spec_dir: str, context_text: str) -> str:
         stable_prefix(task, spec_dir, "auditor")
         + "\n\nHarness gate evidence and this run's delta/scenario context:\n\n"
         + f"{context_text}"
+        + "\n\nA current recorded e2e execution (exit 0) is the oracle for a "
+        "browser-spec covered_by; do not demand a second run."
         + "\n\nResult: FINDING/STEP lines when blocked, then exactly one VERDICT line."
     )
 

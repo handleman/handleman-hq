@@ -333,6 +333,33 @@ def test_crew_contract_errors_are_non_retryable():
     assert not flow._crew_contract_error(Exception("connection timed out"))
 
 
+def test_audit_context_includes_current_e2e_execution_when_required(monkeypatch):
+    from swarm import spec_loader, verify
+
+    monkeypatch.setattr(verify, "scenario_context", lambda *a, **k: {})
+    monkeypatch.setattr(verify, "render_context", lambda context: "scenario")
+    monkeypatch.setattr(spec_loader, "resolve_spec_dir", lambda *a, **k: None)
+
+    fake = _Flow(gates=[], outputs=[], log={"roles": [], "crews": []})
+    fake.state.e2e = {
+        "required": True,
+        "recorded": True,
+        "argv": ["npm", "run", "test:e2e"],
+        "exit": 0,
+        "current": True,
+        "at": "2026-12-06T15:49:53",
+    }
+
+    context = flow.SwarmFlow._v2_audit_context(
+        fake, _task(), ["app/x.py"], "$ pytest -q\nexit=0\n"
+    )
+
+    assert "E2E EVIDENCE" in context
+    assert "npm run test:e2e" in context
+    assert "exit: 0" in context
+    assert "current: true" in context
+
+
 def test_verify_only_skips_the_implementer(monkeypatch):
     log = {"roles": [], "crews": []}
     fake = _Flow(
