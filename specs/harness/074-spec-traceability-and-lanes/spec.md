@@ -43,8 +43,8 @@ to report on instead of a flat done list.
   new spec with a broken decision→requirement→task→check chain.
 - [x] AC-2: Citation validation reports `spec_citation_missing` for a file or
   line that does not exist; it does not guess.
-- [ ] AC-3: `hq trace` renders the chain; `hq status --lanes` reports every
+- [x] AC-3: `hq trace` renders the chain; `hq status --lanes` reports every
   open task in exactly one lane, with JSON output.
-- [ ] AC-4: `hq retrospect` produces a deduped report from run traces and
+- [x] AC-4: `hq retrospect` produces a deduped report from run traces and
   lessons, and is read-only.
-- [ ] AC-5: Tests for each check, lane and report; old specs remain warnings.
+- [x] AC-5: Tests for each check, lane and report; old specs remain warnings.

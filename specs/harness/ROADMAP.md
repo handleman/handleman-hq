@@ -14,7 +14,6 @@ factory suite as evidence, not queued as product tasks.
 | Spec | Idea | Priority |
 | --- | --- | --- |
 | [`079-conversation-compaction/`](079-conversation-compaction/) | Deterministic observation masking + handoff for the v2 long loop (research-backed) | **1** |
-| [`074-spec-traceability-and-lanes/`](074-spec-traceability-and-lanes/) | Decision/requirement/task/check trace, citation validation, work-package lanes, retrospective | 2 |
 | [`075-fail-closed-operations/`](075-fail-closed-operations/) | Daily spend ceiling, sandbox-required, risk-based merge approval, non-destructive rollback, kill discipline | 2 |
 | [`076-localization-and-repo-map/`](076-localization-and-repo-map/) | Deterministic localization + repo map to cut exploration after 071 | 3 |
 
@@ -31,6 +30,9 @@ rules/files, subagents).
 
 
 ## Done
+
+- `[x]` **074 spec traceability and lanes** — v0.9.12. `hq trace`,
+  `hq status --lanes`, `hq retrospect`, `run.json.lane`, strict new specs.
 
 - `[x]` **073 holdout verification** — v0.9.11. command/HTTP/browser
   holdouts, fail-closed gate, `run.json.holdout`, auditor evidence, selftest.

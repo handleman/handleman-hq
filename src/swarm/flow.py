@@ -178,6 +178,8 @@ class SwarmState(BaseModel):
     holdout: dict[str, Any] = {}
     # 075: rolling 24h spend snapshot for the run record.
     spend: dict[str, Any] = {}
+    # 074: work-package lane for the run record.
+    lane: str = ""
     no_progress: bool = False
     ungrounded_block: bool = False
     # 056: which driver source each phase used (target command vs packaged).
@@ -5271,6 +5273,12 @@ class SwarmFlow(Flow[SwarmState]):
         spec_hash_value = spec_plan_hash(spec_path) if spec_path else ""
         brief = task.brief if task else ""
         ac_refs = list(task.ac_refs) if task else []
+        self.state.lane = (
+            "approved" if status == "green"
+            else "for_review" if status == "awaiting_approval"
+            else "in_progress" if status in {"needs_human", "budget_exhausted", "quota_exhausted", "crew_error"}
+            else "planned"
+        )
         if not self.state.routing:
             from swarm import routing
 
@@ -5447,6 +5455,7 @@ class SwarmFlow(Flow[SwarmState]):
             "routing": self.state.routing,
             "holdout": self.state.holdout,
             "spend": self.state.spend,
+            "lane": self.state.lane,
             "evidence_note": self.state.evidence_note
             or ("QA did not run: " + ", ".join(evidence_missing) if evidence_missing else ""),
             "style_autofix": self.state.style_autofix,

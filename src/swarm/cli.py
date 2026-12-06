@@ -83,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
         "report": "swarm.report",
         "route": "swarm.routing",
         "trace": "swarm.trace",
+        "status": "swarm.lanes",
+        "retrospect": "swarm.retro",
     }
     if argv and argv[0] in forward:
         return _forward(forward[argv[0]], argv[1:], target=Path.cwd())
@@ -102,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
         ("report", "the ledger dashboard"),
         ("route", "measured model routing"),
         ("trace", "spec traceability"),
+        ("status", "work-package lanes"),
+        ("retrospect", "read-only retrospective"),
         ("bench", "the replay benchmark"),
         ("figma", "Figma authorization and token status (057)"),
         ("design", "design cache, checks and brief (057)"),
