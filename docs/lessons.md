@@ -218,3 +218,15 @@ recovered in seconds. Two lessons, both about signals the harness was missing.
   verdict was recorded loudly (`e2e_weakened` with the exact per-file counts)
   instead of an opaque `e2e_unclassified`. The remaining cost was knowledge, not
   code.
+
+- **A run must not own the operator's dirty tree (2026-11-28).** Run
+  `20261128-180412-39066-335f` reverted seven files the crew never wrote
+  (`AGENTS.md`, `swarm.yaml`, `Makefile`, docs/templates,
+  `harness/requirements.txt`) and reset the index, undoing a staged
+  `git rm -r specs/harness`. The guard was classifying the whole dirty tree as
+  crew output, and the run died before `run.json.out_of_scope_reverted` was
+  written; only `<run>/reverted/` kept the content. *Improve:* snapshot the
+  dirty tree at start (`preexisting_dirty`), revert only the run delta, never
+  reset the index, and write a durable `reverted/manifest.jsonl` + journal
+  event before the run can die. A path that predates the run belongs to its
+  owner, not to the swarm.

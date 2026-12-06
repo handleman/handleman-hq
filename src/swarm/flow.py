@@ -168,6 +168,10 @@ class SwarmState(BaseModel):
     delta_guard: dict[str, Any] = {}
     # Out-of-scope writes archived before reverting (operator edits are kept).
     reverted_archive: list[str] = []
+    # 064: paths already dirty when the run started, and the staged subset.
+    # They belong to the operator/previous work, never to this run.
+    preexisting_dirty: list[str] = []
+    preexisting_dirty_staged: list[str] = []
     no_progress: bool = False
     ungrounded_block: bool = False
     # 056: which driver source each phase used (target command vs packaged).
@@ -1418,6 +1422,16 @@ class SwarmFlow(Flow[SwarmState]):
 
         _tests_first.clear()
         self._baseline = snapshot_worktree()
+        # 064: attribute the dirty tree to its owner at run start. A path that
+        # is already dirty is never reverted, even if the crew touches it; the
+        # staged subset is recorded so a staged operator deletion survives.
+        self.state.preexisting_dirty = sorted(self._baseline)
+        _staged_rc, _staged_out = _git(["diff", "--cached", "--name-only"])
+        self.state.preexisting_dirty_staged = (
+            [line.strip() for line in _staged_out.splitlines() if line.strip()]
+            if _staged_rc == 0
+            else []
+        )
         # 020 AC-9: the commit this run started from, so a corpus can be built
         # from the run instead of re-deriving it from `git log --grep`.
         _rc, _base = _git(["rev-parse", "HEAD"])
@@ -3112,6 +3126,36 @@ class SwarmFlow(Flow[SwarmState]):
                 reverted.append(path)
         if reverted:
             print(f"reverted {reason}: {reverted}", flush=True)
+            # 064: a durable record even when the run dies before run.json.
+            import json as _json
+            import time as _time
+
+            manifest = self.run_dir / "reverted" / "manifest.jsonl"
+            try:
+                manifest.parent.mkdir(parents=True, exist_ok=True)
+                with manifest.open("a", encoding="utf-8") as fh:
+                    fh.write(
+                        _json.dumps(
+                            {
+                                "reason": reason,
+                                "paths": reverted,
+                                "at": _time.time(),
+                            },
+                            separators=(",", ":"),
+                        )
+                        + "\n"
+                    )
+            except OSError:
+                pass
+            journal = getattr(self, "_journal", None)
+            if journal is not None:
+                with contextlib.suppress(Exception):
+                    journal.append(
+                        self.run_dir.name,
+                        "out_of_scope_reverted",
+                        key=f"reverted:{reason}:{','.join(reverted)}",
+                        payload={"reason": reason, "paths": reverted},
+                    )
         return reverted
 
     def _archive_mass_deletion(self, paths: list[str]) -> Path:
@@ -3148,6 +3192,9 @@ class SwarmFlow(Flow[SwarmState]):
             for path in allowlist_violations(changed, allow):
                 if path not in bad:
                     bad.append(path)
+        # 064: an operator path that was dirty before the run is never ours.
+        preexisting = set(getattr(self.state, "preexisting_dirty", []) or [])
+        bad = [path for path in bad if path not in preexisting]
         # An operator editing the tree during a run is attributed to the run;
         # keep their content before reverting it instead of deleting it.
         return self._revert_paths(bad, reason="out-of-scope writes")
@@ -5307,6 +5354,8 @@ class SwarmFlow(Flow[SwarmState]):
             "stash_conflict_note": self.state.stash_conflict_note,
             "orphan_stashes": self.state.orphan_stashes,
             "out_of_scope_reverted": self.state.out_of_scope_reverted,
+            "preexisting_dirty": self.state.preexisting_dirty,
+            "preexisting_dirty_staged": self.state.preexisting_dirty_staged,
             "evidence_note": self.state.evidence_note
             or ("QA did not run: " + ", ".join(evidence_missing) if evidence_missing else ""),
             "style_autofix": self.state.style_autofix,

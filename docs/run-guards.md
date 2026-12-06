@@ -33,6 +33,15 @@ cheap answer is almost always available before a judge is paid:
   verdict, whether a repair ran and the raw tail. 014-T10 committed green because
   the verifier spent its turn on tool calls and an `unknown` verdict fell through
   as a pass. `review_note` names the terminal judge.
+- **Operator edits are not run output** (`SWARM_REVERT_OUT_OF_SCOPE=0` off):
+  at start the harness snapshots the dirty tree and records
+  `run.json.preexisting_dirty` / `preexisting_dirty_staged`. The revert set is
+  the run delta, and a path that was already dirty is **never** reverted, even
+  if the crew touches it. `_revert_paths` archives before `git checkout` and
+  writes `reverted/manifest.jsonl` plus a journal event, so an abnormal stop
+  still records what was reverted. The guard never resets the index; a staged
+  operator deletion keeps its staged state. 2026-11-28: a run reverted seven
+  operator files and reset a staged deletion; see `lessons.md`.
 - **Corrections cannot regress the build** (`SWARM_CORRECTION_GUARD=0` off):
   before a verifier correction plan and after each `STEP n:` the harness runs the
   017 static checks (`harness-selfcheck` role, never QA evidence); a green→red
