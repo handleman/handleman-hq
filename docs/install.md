@@ -1,5 +1,9 @@
 # Install the swarm as a package
 
+> Starting a product with the factory? Read [`adopting.md`](adopting.md) first:
+> the contract, the model profile, the agent hand-off, the first spec and the
+> readiness checklist. This file is the install/upgrade reference.
+
 The harness is a standalone package; the target repo only needs a `swarm.yaml`,
 a `.env`, and its own tests. You do **not** copy `src/swarm/` into the app.
 
@@ -39,7 +43,9 @@ cd my-app
 hq init            # writes a starter swarm.yaml
 ```
 
-Edit `swarm.yaml` (the harness never guesses the target):
+The starter is a guess, not the contract. Edit `swarm.yaml` (the harness never
+guesses the target); the full walk-through, readiness checklist and agent
+hand-off are in [`adopting.md`](adopting.md).
 
 ```yaml
 specs_dir: specs/product

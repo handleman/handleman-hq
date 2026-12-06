@@ -15,7 +15,9 @@ hq run --spec 040 --task T6        # one task; green merges itself
 
 New here? Read **[`docs/install.md`](docs/install.md)** — installable-package
 setup (pipx/venv), the target contract, Figma, upgrades and troubleshooting.
-For a source checkout use `pip install -e '.[dev]'`.
+Starting a product with it? Read **[`docs/adopting.md`](docs/adopting.md)** and
+copy [`templates/AGENTS.product.md`](templates/AGENTS.product.md) into the
+target repo. For a source checkout use `pip install -e '.[dev]'`.
 
 ## Why it exists
 
@@ -72,6 +74,8 @@ Both write a committed design cache that the run reads offline. See
 - [`GLOSSARY.md`](GLOSSARY.md) — the factory's ubiquitous language (terms, `_Avoid_` lines).
 - [`docs/domain-model.md`](docs/domain-model.md) — contexts, aggregates, invariants, lifecycles, code map.
 - [`docs/adr/`](docs/adr/) — the hard decisions behind the model.
+- [`docs/adopting.md`](docs/adopting.md) — **start a product**: install, contract, model profile, agent hand-off, first spec, readiness checklist, first run.
+- [`templates/AGENTS.product.md`](templates/AGENTS.product.md) — the copyable outer-agent rules for a target repo.
 - [`docs/install.md`](docs/install.md) — **install the package (pipx/venv)**, configure a target, run, upgrade.
 - [`docs/how-it-works.md`](docs/how-it-works.md) — roles, phase order, the flow diagram, the invariant.
 - [`docs/setup.md`](docs/setup.md) — venv, model tiers/routing, preflight.
