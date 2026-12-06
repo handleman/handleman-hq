@@ -774,6 +774,23 @@ def implementer_prompt(
             "first) is below; fix the real cause and keep what already works:\n"
             + feedback[:12000]
         )
+        from swarm import localize
+
+        localized = localize.localize(feedback, root=REPO_ROOT)
+        if localized:
+            parts.append(
+                "\nLocalized failure evidence (file:line symbol):\n"
+                + "\n".join(
+                    f"- {item.path}:{item.line} {item.symbol} ({item.evidence})"
+                    for item in localized[:20]
+                )
+            )
+    if os.getenv("SWARM_REPOMAP", "0") == "1":
+        from swarm import repomap
+
+        repo_map = repomap.render(REPO_ROOT, brief=task.brief)
+        if repo_map:
+            parts.append("\nRepository map (bounded):\n" + repo_map)
     parts.append(
         "\nResult: one line per file changed, then anything the audit must know."
     )

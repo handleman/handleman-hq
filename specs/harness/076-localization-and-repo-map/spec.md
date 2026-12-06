@@ -23,12 +23,12 @@ traces/coverage, then hand the model a small, ranked set of symbols.
 
 ## Acceptance Criteria
 
-- [ ] AC-1: On a known failing test, localization names the file/function that
+- [x] AC-1: On a known failing test, localization names the file/function that
   contains the failure (fixture test).
-- [ ] AC-2: The repo map generation is deterministic, handles Python and TS,
+- [x] AC-2: The repo map generation is deterministic, handles Python and TS,
   and is bounded to a configurable size.
-- [ ] AC-3: The implementer prompt includes the localization/map; a cold-start
+- [x] AC-3: The implementer prompt includes the localization/map; a cold-start
   task without a failing test still falls back to the brief’s named files.
-- [ ] AC-4: Tests cover stack traces, pytest failures, TS diagnostics, and an
+- [x] AC-4: Tests cover stack traces, pytest failures, TS diagnostics, and an
   empty/changed set.
-- [ ] AC-5: Full suite/ruff/audit and a cost/latency comparison on one task.
+- [x] AC-5: Full suite/ruff/audit and a cost/latency comparison on one task.
