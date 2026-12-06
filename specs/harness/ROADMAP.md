@@ -28,6 +28,14 @@ makes it measurable; 075 makes unattended operation safe.
 
 ## Done
 
+- `[x]` **064 operator edit attribution** — v0.9.9. Preexisting dirty paths
+  and the staged subset are recorded and never reverted; durable
+  `reverted/manifest.jsonl`; docs/lessons + incident regression test.
+- `[x]` **065 contract paths** — v0.9.9. Generic test-path regex,
+  contract-driven flake roots, generic frontend profile, core-path literal test.
+- `[x]` **066 hermetic factory suite** — v0.9.9. Hermetic session env,
+  repo-scoped `stop.sh`, absolute `run.sh`, CI on 3.12/3.13.
+
 - `[x]` **077 CLI flag forwarding** — v0.9.8. Forwarding verbs dispatch
   before the parent parser; `hq preflight --probe-tools` and the other child
   flags reach their module. Child help/unknown flags stay in the child.
