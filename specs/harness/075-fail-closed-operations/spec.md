@@ -1,6 +1,8 @@
 # 075 Fail-Closed Operations — Spec
 
-Status: proposed (2026-12-06); grill before queueing.
+Status: approved (2026-12-06); grill complete.
+
+Approved 2026-12-06. Grill: fail-closed defaults — daily budget on (conservative $25/day), sandbox-required on, risk-class 3/protected paths require approval; all operator-overridable.
 
 ## What / Why
 

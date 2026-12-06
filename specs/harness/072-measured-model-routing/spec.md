@@ -1,6 +1,8 @@
 # 072 Measured Model Routing — Spec
 
-Status: proposed (2026-12-06); grill before queueing.
+Status: approved (2026-12-06); grill complete.
+
+Approved 2026-12-06. Grill: default `observe`; flip to `auto` only after samples; sequential 072 → 073 → 074/075 → 076 with a pilot after each.
 
 ## What / Why
 

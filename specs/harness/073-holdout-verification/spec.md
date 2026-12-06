@@ -1,6 +1,8 @@
 # 073 Holdout Verification — Spec
 
-Status: proposed (2026-12-06); grill before queueing.
+Status: approved (2026-12-06); grill complete.
+
+Approved 2026-12-06. Grill: fail-closed for all kinds (command, HTTP, browser); a declared missing/stale/failing holdout blocks green.
 
 ## What / Why
 

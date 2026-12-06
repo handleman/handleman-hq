@@ -2,6 +2,8 @@
 
 Status: proposed (2026-12-06); optional follow-up to 071.
 
+Approved 2026-12-06. Grill: localization on by default; repo-map injection behind `SWARM_REPOMAP=1` until the cost/latency comparison proves it.
+
 ## What / Why
 
 071 bounds the symptom of context bloat; it does not tell the implementer

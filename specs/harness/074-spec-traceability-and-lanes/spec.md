@@ -1,6 +1,8 @@
 # 074 Spec Traceability and Work-Package Lanes — Spec
 
-Status: proposed (2026-12-06); grill before queueing.
+Status: approved (2026-12-06); grill complete.
+
+Approved 2026-12-06. Grill: strict D→REQ→task→check for new specs; old specs stay warnings until their next edit.
 
 ## What / Why
 
