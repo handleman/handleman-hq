@@ -4445,6 +4445,21 @@ class SwarmFlow(Flow[SwarmState]):
                 )
             )
         e2e_block = oracle.render_e2e(e2e_state)
+        if e2e_block:
+            from swarm import evidence as ev
+
+            executions = ev.e2e_executions(
+                ev.read_executions(Path(self.run_dir) / ev.SHELL_LOG)
+            )
+            execution = executions[-1] if executions else {}
+            if not execution and e2e_state.get("recorded"):
+                execution = e2e_state
+            if execution:
+                changed_after = str(execution.get("changed_after") or "")
+                if changed_after:
+                    e2e_block += f"\n- delta: {changed_after}"
+                tail = str(execution.get("tail") or "")[-ev.FAILURE_TAIL_CHARS:]
+                e2e_block += "\n- tail:\n" + (tail or "(no output)")
         return (
             "GATE EVIDENCE (recorded by the harness at this delta):\n"
             + (transcript or "(no gate output)")[-12000:]

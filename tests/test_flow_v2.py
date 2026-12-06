@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from swarm import crew, flow
+from swarm import crew, evidence, flow
 from swarm.evidence import gate_evidence
 from swarm.spec_loader import SpecTask
 
@@ -333,7 +333,9 @@ def test_crew_contract_errors_are_non_retryable():
     assert not flow._crew_contract_error(Exception("connection timed out"))
 
 
-def test_audit_context_includes_current_e2e_execution_when_required(monkeypatch):
+def test_audit_context_includes_current_e2e_execution_when_required(
+    monkeypatch, tmp_path
+):
     from swarm import spec_loader, verify
 
     monkeypatch.setattr(verify, "scenario_context", lambda *a, **k: {})
@@ -341,10 +343,20 @@ def test_audit_context_includes_current_e2e_execution_when_required(monkeypatch)
     monkeypatch.setattr(spec_loader, "resolve_spec_dir", lambda *a, **k: None)
 
     fake = _Flow(gates=[], outputs=[], log={"roles": [], "crews": []})
+    fake.run_dir = tmp_path
+    evidence.append_execution(
+        tmp_path / evidence.SHELL_LOG,
+        agent="Harness Gatekeeper",
+        argv=["npm", "--prefix", "frontend", "run", "test:e2e"],
+        exit_code=0,
+        duration_ms=1200,
+        changed_after="delta-047-t1",
+        tail=("output\n" * 2000) + "40 passed\n",
+    )
     fake.state.e2e = {
         "required": True,
         "recorded": True,
-        "argv": ["npm", "run", "test:e2e"],
+        "argv": ["npm", "--prefix", "frontend", "run", "test:e2e"],
         "exit": 0,
         "current": True,
         "at": "2026-12-06T15:49:53",
@@ -355,9 +367,13 @@ def test_audit_context_includes_current_e2e_execution_when_required(monkeypatch)
     )
 
     assert "E2E EVIDENCE" in context
-    assert "npm run test:e2e" in context
+    assert "npm --prefix frontend run test:e2e" in context
     assert "exit: 0" in context
     assert "current: true" in context
+    assert "delta: delta-047-t1" in context
+    tail = context.split("- tail:\n", 1)[1].split("\n\n", 1)[0]
+    assert tail.endswith("40 passed")
+    assert len(tail) <= evidence.FAILURE_TAIL_CHARS
 
 
 def test_verify_only_skips_the_implementer(monkeypatch):
