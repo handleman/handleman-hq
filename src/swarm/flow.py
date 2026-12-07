@@ -180,6 +180,13 @@ class SwarmState(BaseModel):
     spend: dict[str, Any] = {}
     # 079: v2 conversation compaction record.
     compaction_v2: dict[str, Any] = {}
+    # 080: retry economics. A rejected round is paid for; record it so the
+    # ledger can show retry cost next to the feature's own cost, and stop a
+    # repeated deterministic rejection instead of paying for a third round.
+    retry_cost: float = 0.0
+    retry_rounds: int = 0
+    retry_stop: str = ""
+    weakened_rounds: int = 0
     # 074: work-package lane for the run record.
     lane: str = ""
     no_progress: bool = False
@@ -1788,6 +1795,17 @@ class SwarmFlow(Flow[SwarmState]):
             # 2039s, 005-T8 1885s). Only the run-level time cap still applies.
             return ""
         cost = self._run_cost()
+        try:
+            round_cap = float(os.getenv("SWARM_MAX_COST_PER_ROUND", "0") or 0)
+        except ValueError:
+            round_cap = 0.0
+        if round_cap > 0 and cost is not None:
+            round_cost = max(0.0, cost - getattr(self, "_round_cost_start", cost))
+            if round_cost > round_cap:
+                return (
+                    f"round cost exceeded: ${round_cost:.4f} > ${round_cap:.4f} "
+                    "(the delta is kept for a resume)"
+                )
         cost_delta = None if cost is None else max(0.0, cost - self._task_cost_start)
         return budget_note(
             total_tokens=self.state.total_tokens - self._task_tokens_start,
@@ -4833,6 +4851,7 @@ class SwarmFlow(Flow[SwarmState]):
             from swarm import tool_log
 
             tool_log.start_round()
+            self._round_cost_start = self._run_cost() or 0.0
             escalated = round_no > 1
             implementer["rounds"] = round_no
             if escalated:
@@ -4957,7 +4976,38 @@ class SwarmFlow(Flow[SwarmState]):
                             self.state.holdout.get("failed") or []
                         )
 
-            if _gates_green(gates) and not e2e_note and not holdout_note:
+            weakening = getattr(self, "_e2e_weakening", None)
+            weakened = (
+                weakening()
+                if weakening and _gates_green(gates) and not e2e_note and not holdout_note
+                else {"weakened": []}
+            )
+            if weakened.get("weakened"):
+                # A deterministic rejection needs no model: the guard has
+                # already reverted the weakened spec and it can say exactly
+                # what was removed. Paying the auditor to rediscover this is
+                # what made two deletion retries cost more than the feature.
+                self.state.weakened_rounds += 1
+                auditor["blocked"] = True
+                auditor["weakened"] = weakened["weakened"]
+                self.state.review_verdict = "blocked"
+                changed = self._in_scope_paths(run_delta(self._baseline))
+                self.state.changed_files = list(changed)
+                feedback = (
+                    (feedback + "\n\n" if feedback else "")
+                    + (self.state.review_note or "e2e repair weakened the suite")
+                    + " Restore every removed test and assertion; adapt the "
+                    "expectation instead of deleting, skipping or renaming a test."
+                )
+                if self.state.weakened_rounds >= 2:
+                    self.state.retry_stop = "e2e_weakened_repeat"
+                    print("v2: e2e weakened twice → stopping", flush=True)
+                    break
+                print(
+                    "v2: e2e weakened → deterministic rejection (no auditor)",
+                    flush=True,
+                )
+            elif _gates_green(gates) and not e2e_note and not holdout_note:
                 auditor["rounds"] += 1
                 context = self._v2_audit_context(task, changed, transcript)
                 _, audit_out = self._kickoff(
@@ -5013,6 +5063,13 @@ class SwarmFlow(Flow[SwarmState]):
                 feedback = self._compact_v2_feedback(
                     feedback, task, changed, gates, round_no
                 )
+            cost_now = self._run_cost()
+            if cost_now is not None:
+                round_cost = max(
+                    0.0, cost_now - getattr(self, "_round_cost_start", cost_now)
+                )
+                self.state.retry_cost = round(self.state.retry_cost + round_cost, 6)
+            self.state.retry_rounds += 1
             self.state.fix_rounds += 1
             sig = self._delta_signature()
             if round_no > 1 and sig == last_sig:
@@ -5557,6 +5614,9 @@ class SwarmFlow(Flow[SwarmState]):
             "spend": self.state.spend,
             "lane": self.state.lane,
             "compaction_v2": self.state.compaction_v2,
+            "retry_cost": self.state.retry_cost,
+            "retry_rounds": self.state.retry_rounds,
+            "retry_stop": self.state.retry_stop,
             "evidence_note": self.state.evidence_note
             or ("QA did not run: " + ", ".join(evidence_missing) if evidence_missing else ""),
             "style_autofix": self.state.style_autofix,

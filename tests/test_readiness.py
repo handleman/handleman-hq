@@ -145,3 +145,40 @@ def test_an_oversized_task_is_a_warning(tmp_path: Path) -> None:
     issues = readiness.readiness_problems(tmp_path)
 
     assert any(issue.code == "task_oversized" for issue in issues)
+
+
+def test_task_brief_may_not_name_a_run_artifact(tmp_path: Path) -> None:
+    """080: a brief that names a path under the runs dir makes the delta guard
+    demand that artifact be created (delta_incomplete). Reject it at readiness,
+    before a paid run."""
+    _spec(
+        tmp_path,
+        acceptance='[[covered_by]]\nac = "AC-1"\ntest = "tests/test_x.py"\n\n'
+        '[[not_applicable]]\nac = "AC-2"\nnote = "n/a"\n',
+        tasks=(
+            "# Tasks\n\n"
+            "- [ ] T1 (AC-1): Fix the config. Files: `frontend/vite.config.ts`.\n"
+            "  Evidence: a copy at `harness/runs/20261206-170939-30738-5c15/"
+            "reverted/x.test.ts` made the suite red; run `pytest -q`.\n"
+        ),
+    )
+    (tmp_path / "swarm.yaml").write_text(
+        "specs_dir: specs/product\nruns_dir: harness/runs\n"
+    )
+    issues = readiness.readiness_problems(tmp_path)
+    assert "task_names_run_artifact" in _codes(issues)
+
+
+def test_task_brief_without_run_paths_is_clean(tmp_path: Path) -> None:
+    _spec(
+        tmp_path,
+        acceptance='[[covered_by]]\nac = "AC-1"\ntest = "tests/test_x.py"\n\n'
+        '[[not_applicable]]\nac = "AC-2"\nnote = "n/a"\n',
+        tasks=(
+            "# Tasks\n\n"
+            "- [ ] T1 (AC-1): Fix the config. Files: `frontend/vite.config.ts`.\n"
+            "  Run `pytest -q`.\n"
+        ),
+    )
+    issues = readiness.readiness_problems(tmp_path)
+    assert "task_names_run_artifact" not in _codes(issues)

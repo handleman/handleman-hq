@@ -29,6 +29,10 @@ rules/files, subagents).
 
 ## Done
 
+- `[x]` **080 retry economics** — v0.9.16. Weakening rejected before the
+  auditor, two weakened rounds stop, per-round cost ceiling keeps the delta,
+  `run.json.retry_*`, readiness rejects run-artifact paths.
+
 - `[x]` **075 fail-closed operations** — v0.9.14. Daily budget, sandbox mode,
   risk approval, non-destructive rollback, process-group kill.
 

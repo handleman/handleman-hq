@@ -196,6 +196,25 @@ def check_spec(
         files = {
             path for path in brief_paths(brief) if not path.startswith("specs/")
         }
+        try:
+            from swarm.contract import load as _load_contract
+
+            runs_dir = _load_contract(root).runs_dir.strip("/")
+        except (ImportError, OSError, AttributeError, TypeError, ValueError, KeyError, RuntimeError):
+            runs_dir = ""
+        if runs_dir:
+            for path in sorted(files):
+                if path == runs_dir or path.startswith(runs_dir + "/"):
+                    issues.append(
+                        Issue(
+                            name,
+                            "task_names_run_artifact",
+                            f"{task_id} names {path} under the run directory; "
+                            "describe the artifact instead of naming its path "
+                            "(the delta guard would demand it be created)",
+                            severity="error",
+                        )
+                    )
         if len(files) > 3 or len(ac_refs) > 2:
             issues.append(
                 Issue(
