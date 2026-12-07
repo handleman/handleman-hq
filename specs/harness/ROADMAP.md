@@ -29,6 +29,10 @@ rules/files, subagents).
 
 ## Done
 
+- `[x]` **079 conversation compaction** — v0.9.15/v0.9.16. Deterministic mask,
+  opt-in handoff, `run.json.compaction_v2`, pilot (null trigger at the
+  6,000-char budget).
+
 - `[x]` **080 retry economics** — v0.9.16. Weakening rejected before the
   auditor, two weakened rounds stop, per-round cost ceiling keeps the delta,
   `run.json.retry_*`, readiness rejects run-artifact paths.

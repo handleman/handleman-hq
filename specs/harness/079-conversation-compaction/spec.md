@@ -85,5 +85,5 @@ structured handoff or an optional model summary.
   masked/handoff/summary; masking is deterministic and cache-aware (polling).
 - [x] AC-4: Tests cover mask/handoff/off, the trigger, evidence retention, the
   no-transcript rule, deterministic output and a missing/empty context.
-- [ ] AC-5: Full factory suite/ruff/audit, an A/B on one app task with
+- [x] AC-5: Full factory suite/ruff/audit, an A/B on one app task with
   tokens/cost/green, release and app pin.
