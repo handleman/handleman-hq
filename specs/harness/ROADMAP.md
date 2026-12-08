@@ -29,6 +29,9 @@ rules/files, subagents).
 
 ## Done
 
+- `[x]` **082 retry discipline** — v0.9.18. Two rejected rounds by default
+  (`--retry` to continue), 60%-cap retry stop, notes-file briefs, affected e2e.
+
 - `[x]` **081 queue safety** — v0.9.17. Explicit `--spec/--task` wins over
   `--resume`; `manual-only` tasks are never queued.
 

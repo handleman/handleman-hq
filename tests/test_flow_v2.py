@@ -210,6 +210,8 @@ def test_one_implementer_and_one_auditor_can_pass(monkeypatch):
 
 
 def test_a_red_round_escalates_the_model_tier_and_a_grounded_block_retries(monkeypatch):
+    # 082: three rounds need the explicit retry opt-in.
+    monkeypatch.setenv("SWARM_RETRY", "1")
     log = {"roles": [], "crews": []}
     fake = _Flow(
         gates=[{"pytest -q": 1}, {"pytest -q": 0}, {"pytest -q": 0}],
@@ -557,3 +559,52 @@ def test_v2_compaction_off_is_unchanged(monkeypatch, tmp_path):
     fake.run_dir = str(tmp_path)
     _run(fake, monkeypatch)
     assert fake.state.compaction_v2 == {}
+
+
+def test_the_default_stops_after_two_rejected_rounds(monkeypatch):
+    """082: two rejected rounds is the default budget for one attempt."""
+    monkeypatch.delenv("SWARM_RETRY", raising=False)
+    log = {"roles": [], "crews": []}
+    fake = _Flow(
+        gates=[{"pytest -q": 1}, {"pytest -q": 1}, {"pytest -q": 0}],
+        outputs=["one", "two", "three", "VERDICT: PASS"],
+        log=log,
+    )
+    _run(fake, monkeypatch)
+    assert fake.state.retry_stop == "rejected_rounds"
+    assert fake.state.implementer["rounds"] == 2
+    assert log["roles"] == ["implementer", "implementer:escalation"]
+
+
+def test_retry_env_allows_the_third_round(monkeypatch):
+    monkeypatch.setenv("SWARM_RETRY", "1")
+    log = {"roles": [], "crews": []}
+    fake = _Flow(
+        gates=[{"pytest -q": 1}, {"pytest -q": 1}, {"pytest -q": 0}],
+        outputs=["one", "two", "three", "VERDICT: PASS"],
+        log=log,
+    )
+    _run(fake, monkeypatch)
+    assert fake.state.retry_stop == ""
+    assert fake.state.implementer["rounds"] == 3
+    assert fake.state.review_verdict == "pass"
+
+
+def test_affected_e2e_specs_selects_only_test_only_deltas(monkeypatch):
+    """082: a test-only delta runs its specs; anything else runs the suite."""
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        flow.contract,
+        "current",
+        lambda *a, **k: SimpleNamespace(e2e_prefix=lambda: "frontend/e2e"),
+    )
+    pick = flow.SwarmFlow._affected_e2e_specs
+
+    class _Fake:
+        pass
+
+    fake = _Fake()
+    assert pick(fake, ["frontend/e2e/search.spec.ts"]) == ["frontend/e2e/search.spec.ts"]
+    assert pick(fake, ["frontend/e2e/search.spec.ts", "frontend/src/App.svelte"]) == []
+    assert pick(fake, ["frontend/vite.config.ts"]) == []

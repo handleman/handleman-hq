@@ -413,6 +413,18 @@ def flow_v2_enabled(env: dict[str, str] | None = None) -> bool:
     return str(source.get("SWARM_FLOW_V2", "1")).strip().lower() not in _OFF_VALUES
 
 
+def retry_allowed(env: dict[str, str] | None = None) -> bool:
+    """082: a third rejected round needs an explicit `--retry` (or env).
+
+    The default is two rejected rounds per attempt: the delta is kept, the run
+    stops with `retry_stop`, and the operator decides whether another paid
+    attempt is worth it. 2026-12-08: one task ran three rounds per attempt
+    across five resumes.
+    """
+    source = os.environ if env is None else env
+    return str(source.get("SWARM_RETRY", "")).strip().lower() in {"1", "true", "yes", "on"}
+
+
 def guard_landing_pass(env: dict[str, str] | None = None) -> bool:
     """067 AC-2: one senior landing pass after a v1 round with an empty delta."""
     source = os.environ if env is None else env
@@ -4557,7 +4569,7 @@ class SwarmFlow(Flow[SwarmState]):
         if not (ev.e2e_enabled() and ev.e2e_required(self.state.brief, changed)):
             return ""
         self.state.changed_files = list(changed)
-        self._run_e2e_deterministically([])
+        self._run_e2e_deterministically(self._affected_e2e_specs(changed))
         state = self._e2e_state()
         if state.get("recorded"):
             return ""
@@ -4569,6 +4581,26 @@ class SwarmFlow(Flow[SwarmState]):
         if runs:
             tail = str(runs[-1].get("tail") or "")[-3000:]
         return f"The browser suite is required and did not pass: {note}\n{tail}".strip()
+
+    def _affected_e2e_specs(self, changed: list[str]) -> list[str]:
+        """082: run only the specs the delta touches, when it touches only specs.
+
+        A delta that changes `frontend/src/**` too can break any spec, so the
+        full suite runs; a test-only or config-only delta selects the touched
+        specs (or nothing, leaving the required gate to the caller). This keeps
+        an unrelated flaky spec from failing a test-edit round.
+        """
+        prefix = contract.current().e2e_prefix() + "/"
+        specs = [
+            path
+            for path in changed
+            if path.startswith(prefix) and path.endswith((".spec.ts", ".test.ts"))
+        ]
+        if not specs:
+            return []
+        if any(not path.startswith(prefix) for path in changed):
+            return []
+        return specs
 
     def _v2_audit_context(
         self, task: Any, changed: list[str], transcript: str
@@ -4851,6 +4883,21 @@ class SwarmFlow(Flow[SwarmState]):
             from swarm import tool_log
 
             tool_log.start_round()
+            if round_no > 1 and not retry_allowed():
+                cap = float(getattr(self, "_max_cost_task", 0) or 0)
+                stop = ""
+                if int(getattr(self.state, "fix_rounds", 0) or 0) >= 2:
+                    stop = "rejected_rounds"
+                elif cap > 0 and float(getattr(self.state, "retry_cost", 0.0) or 0) >= 0.6 * cap:
+                    stop = "retry_budget"
+                if stop:
+                    self.state.retry_stop = stop
+                    print(
+                        f"v2: retry policy stop ({stop}) — delta kept; "
+                        "resume or pass --retry to continue",
+                        flush=True,
+                    )
+                    break
             self._round_cost_start = self._run_cost() or 0.0
             escalated = round_no > 1
             implementer["rounds"] = round_no
@@ -6290,6 +6337,8 @@ def main() -> None:
                     help="run only the given task, do not loop to the next one")
     ap.add_argument("--resume", action="store_true", default=False,
                     help="derive spec/task from the last checkpoint (green → next, red → retry)")
+    ap.add_argument("--retry", action="store_true", default=False,
+                    help="allow a third rejected round (default: stop after two)")
     ap.add_argument("--require-approval", action="store_true", default=None,
                     help="hold this run's green result at awaiting_approval for a look "
                     "(a per-run flag; the swarm merges by default)")

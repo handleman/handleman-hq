@@ -104,7 +104,7 @@ Both write a committed design cache that the run reads offline. See
 
 ## Status
 
-**v0.9.17** — packaged, contract-driven, provider-agnostic (37 providers, strict
+**v0.9.18** — packaged, contract-driven, provider-agnostic (37 providers, strict
 prefixes, key-free probe) and driver-aware: a target declares its e2e/db (and
 optionally acceptance/smoke) as JSON-speaking commands, with the packaged
 implementation as the fallback. The app consumes it. 0.9.8 is the CLI flag-forwarding release; 0.9.6 added the start-a-product guide and the target `AGENTS.md` template.

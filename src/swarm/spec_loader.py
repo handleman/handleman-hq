@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-# 069: the brief is the headline plus its indented continuation lines. A blank
-# line or a non-indented line ends the block (the next task heading is matched
-# by the next finditer call).
-_BODY = r"(.*(?:\n[ \t]+\S.*)*)"
+# 069: the brief is the headline plus its indented continuation lines. A
+# non-indented line ends the block (the next task heading is matched by the
+# next finditer call). 082: blank lines do not end it while the next non-blank
+# line is still indented, so a multi-paragraph or fenced instruction block
+# reaches the crew instead of being silently dropped.
+_BODY = r"(.*(?:\n(?:[ \t]*\n)*[ \t]+\S.*)*)"
 TASK_RE = re.compile(
     rf"^- \[ \] (T\d+)\s*(\([^)]*\))?\s*:\s*{_BODY}", re.MULTILINE
 )
@@ -132,6 +134,19 @@ def load_spec_tasks(
     if spec_path is None:
         raise FileNotFoundError(spec_dir)
     tasks = parse_tasks_md((spec_path / "tasks.md").read_text(), include_done=include_done)
+    # 082: a per-task notes file (`<task>-notes.md`) is part of the brief. Spec
+    # authors put exact edits, code blocks and evidence there; the parser can
+    # drop a non-indented block, and a long brief is easy to truncate.
+    with_notes: list[SpecTask] = []
+    for task in tasks:
+        try:
+            notes = (spec_path / f"{task.id}-notes.md").read_text().strip()
+        except OSError:
+            notes = ""
+        if notes:
+            task = replace(task, brief=f"{task.brief}\n\n{notes[:6000]}")
+        with_notes.append(task)
+    tasks = with_notes
     if task_filter:
         tasks = [t for t in tasks if t.id == task_filter]
     return spec_path, tasks

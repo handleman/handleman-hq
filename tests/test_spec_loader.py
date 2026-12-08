@@ -91,3 +91,37 @@ def test_a_non_indented_line_ends_the_task_block():
 
     assert tasks[0].brief == "First line.\n  indented detail"
     assert tasks[1].brief == "Second."
+
+
+def test_an_indented_paragraph_after_a_blank_line_stays_in_the_brief():
+    """082: blank lines must not silently drop a fenced/paragraph block."""
+    text = (
+        "- [ ] T1 (AC-1): First line.\n"
+        "  Paragraph one.\n"
+        "\n"
+        "  ```ts\n"
+        "  const x = 1\n"
+        "  ```\n"
+        "- [ ] T2 (AC-2): Second.\n"
+    )
+    tasks = parse_tasks_md(text)
+
+    assert "Paragraph one." in tasks[0].brief
+    assert "const x = 1" in tasks[0].brief
+    assert tasks[1].brief == "Second."
+
+
+def test_a_task_notes_file_is_part_of_the_brief(tmp_path):
+    from swarm.spec_loader import load_spec_tasks
+
+    (tmp_path / "swarm.yaml").write_text("specs_dir: specs/product\n")
+    spec = tmp_path / "specs" / "product" / "001-demo"
+    spec.mkdir(parents=True)
+    (spec / "spec.md").write_text("# Demo\n")
+    (spec / "plan.md").write_text("# Plan\n")
+    (spec / "tasks.md").write_text("- [ ] T1 (AC-1): Fix it.\n")
+    (spec / "T1-notes.md").write_text("Apply this exact edit:\n\n```ts\nconst x = 1\n```\n")
+
+    _, tasks = load_spec_tasks(tmp_path, "001-demo")
+    assert "Apply this exact edit" in tasks[0].brief
+    assert "const x = 1" in tasks[0].brief
