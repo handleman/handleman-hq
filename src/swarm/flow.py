@@ -5904,6 +5904,11 @@ def _open_task_ids(repo_root: Path, spec_path: Path, tasks: list[Any]) -> list[s
     reasons: dict[str, str] = {}
     for t in tasks:
         task_id = str(t.id)
+        if "manual-only" in str(getattr(t, "brief", "") or "").lower():
+            # A live/user-only check is not queueable: the swarm cannot walk a
+            # phone through a route. Explicit `--spec/--task` still runs it.
+            reasons[task_id] = "manual-only (explicit --spec/--task only)"
+            continue
         if is_done(entries, spec_path.name, t, spec_hash):
             entry = entries.get(f"{spec_path.name}/{task_id}")
             reasons[task_id] = (
@@ -6293,13 +6298,19 @@ def main() -> None:
     ap.add_argument("--approve", action="store_true", default=False,
                     help="commit a held run now, or write the approval ledger when none is held")
     args = ap.parse_args()
-    if args.resume:
+    if args.resume and not (args.spec and args.task):
+        # 080 follow-up: an explicit `--spec/--task` wins over the queue
+        # pointer. Without this, `--resume --spec X --task T` silently resumed
+        # the next open task instead (2026-12-08: it ran a user-only live check
+        # twice and burned the task cap).
         pt = _resume_point(REPO_ROOT)
         if pt is None:
             print("all specs complete, nothing to resume")
             return
         args.spec, args.task = pt
         print(f"resuming at {args.spec} {args.task}")
+    elif args.resume:
+        print(f"resuming explicit {args.spec} {args.task} (queue pointer ignored)")
     elif args.approve and args.spec is None and args.task is None:
         last = _last_checkpoint_task(REPO_ROOT)
         if last is not None:

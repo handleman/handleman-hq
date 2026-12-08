@@ -29,6 +29,9 @@ rules/files, subagents).
 
 ## Done
 
+- `[x]` **081 queue safety** — v0.9.17. Explicit `--spec/--task` wins over
+  `--resume`; `manual-only` tasks are never queued.
+
 - `[x]` **079 conversation compaction** — v0.9.15/v0.9.16. Deterministic mask,
   opt-in handoff, `run.json.compaction_v2`, pilot (null trigger at the
   6,000-char budget).
